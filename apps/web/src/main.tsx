@@ -15812,6 +15812,16 @@ function App() {
                               </span>
                               {xp ? (
                                 <>
+                                  {xp.nextLevel ? (
+                                    <LevelProgressBar
+                                      nextLevel={xp.nextLevel}
+                                      xp={xp.xp}
+                                    />
+                                  ) : (
+                                    <p className="profile-panel-note">
+                                      Nivel máximo alcanzado.
+                                    </p>
+                                  )}
                                   <div className="profile-stats">
                                     <div className="profile-stat">
                                       <strong>{xp.xp}</strong>
@@ -15834,16 +15844,6 @@ function App() {
                                       <span>XP del mes</span>
                                     </div>
                                   </div>
-                                  {xp.nextLevel ? (
-                                    <LevelProgressBar
-                                      nextLevel={xp.nextLevel}
-                                      xp={xp.xp}
-                                    />
-                                  ) : (
-                                    <p className="profile-panel-note">
-                                      Nivel máximo alcanzado.
-                                    </p>
-                                  )}
                                   <p className="profile-panel-note">
                                     {month && month.xp > 0
                                       ? `Este mes lleva ${month.messageCount} mensajes y ${voiceLabel(month.voiceMinutes)} en voz${month.rank ? ` · #${month.rank} del mes` : ""}.`
