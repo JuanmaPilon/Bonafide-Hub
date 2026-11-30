@@ -382,6 +382,7 @@ async function fetchDiscordJson<T>(
 
 type DiscordGuildMember = {
   avatar?: string | null;
+  joined_at?: string | null;
   nick?: string | null;
   premium_since?: string | null;
   roles?: string[];
@@ -412,6 +413,15 @@ type GuildMemberCard = {
 
 type GuildBooster = GuildMemberCard & {
   premiumSince: string;
+};
+
+// Miembro nuevo (Inicio): cuándo entró y el color de su rol más alto, que es el
+// que le pinta el nombre en Discord. Va como número porque así viene de la API
+// de Discord; la web lo convierte con `roleColorHex`.
+type NewMemberCard = GuildMemberCard & {
+  joinedAt: string;
+  roleColor: number | null;
+  roleSecondaryColor: number | null;
 };
 
 function buildAvatarUrl(userId: string, avatarHash: string): string {
@@ -462,6 +472,12 @@ function invalidateGuildMembers(guildId: string): void {
 type GuildRoleInfo = {
   boosterColor: number | null;
   boosterSecondaryColor: number | null;
+  // Posición y colores de cada rol. Los necesita Inicio para pintar a los
+  // miembros nuevos con el color del rol más alto que tienen en Discord.
+  meta: Map<
+    string,
+    { color: number | null; position: number; secondaryColor: number | null }
+  >;
   names: Map<string, string>;
 };
 
@@ -476,6 +492,7 @@ async function loadGuildRoles(guildId: string): Promise<GuildRoleInfo> {
   const info: GuildRoleInfo = {
     boosterColor: null,
     boosterSecondaryColor: null,
+    meta: new Map(),
     names: new Map(),
   };
   if (!env.DISCORD_BOT_TOKEN) {
@@ -490,6 +507,11 @@ async function loadGuildRoles(guildId: string): Promise<GuildRoleInfo> {
       const roles = (await response.json()) as DiscordRole[];
       for (const role of roles) {
         info.names.set(role.id, role.name);
+        info.meta.set(role.id, {
+          color: role.colors?.primary_color || role.color || null,
+          position: role.position ?? 0,
+          secondaryColor: role.colors?.secondary_color || null,
+        });
         if (role.tags && "premium_subscriber" in role.tags) {
           info.boosterColor = role.colors?.primary_color || role.color || null;
           info.boosterSecondaryColor = role.colors?.secondary_color || null;
@@ -1399,6 +1421,52 @@ async function fetchGuildRaidLeads(guildId: string): Promise<GuildMemberCard[]> 
         )
       );
     });
+}
+
+// Miembros nuevos (Inicio): los últimos en entrar, con el color de su rol más
+// alto — el mismo que les pinta el nombre en Discord. `joined_at` sale de la
+// API de miembros, que ya está cacheada para el roster, así que esto no suma
+// una consulta a Discord.
+async function fetchGuildNewMembers(
+  guildId: string,
+  limit = 5,
+): Promise<NewMemberCard[]> {
+  const [members, roles] = await Promise.all([
+    fetchAllGuildMembers(guildId).catch(() => []),
+    loadGuildRoles(guildId).catch(() => null),
+  ]);
+
+  return members
+    .filter((member) => member.user && !member.user.bot && member.joined_at)
+    .sort(
+      (left, right) =>
+        Date.parse(right.joined_at as string) -
+        Date.parse(left.joined_at as string),
+    )
+    .slice(0, limit)
+    .map((member) => {
+      // El rol más alto CON color: en Discord un rol sin color no pinta nada y
+      // se sigue bajando al siguiente, que es lo que hace el cliente.
+      const topRole = (member.roles ?? [])
+        .map((roleId) => roles?.meta.get(roleId))
+        .filter(
+          (
+            role,
+          ): role is { color: number; position: number; secondaryColor: number | null } =>
+            Boolean(role?.color),
+        )
+        .sort((left, right) => right.position - left.position)[0];
+      return {
+        avatarUrl: memberAvatarUrl(guildId, member),
+        joinedAt: member.joined_at as string,
+        nickname: memberDisplayName(member),
+        roleColor: topRole?.color ?? null,
+        roleSecondaryColor: topRole?.secondaryColor ?? null,
+        userId: member.user?.id ?? "",
+        username: member.user?.username ?? "",
+      };
+    })
+    .filter((member) => member.userId);
 }
 
 // ── Cierre de inscripciones de eventos ──────────────────────────────
@@ -3900,6 +3968,33 @@ export async function buildApp() {
       ok: true,
       guildId: params.guildId,
       leads,
+    };
+  });
+
+  // Miembros nuevos (Inicio): los últimos cinco que entraron al server.
+  app.get("/guilds/:guildId/new-members", async (request, reply) => {
+    const session = await requireSession(request);
+    if (!session) {
+      return reply.code(401).send({ ok: false, error: "Unauthorized" });
+    }
+
+    const params = request.params as { guildId?: string };
+    if (!params.guildId) {
+      return reply.code(400).send({ ok: false, error: "Missing guildId" });
+    }
+
+    if (!isGuildMember(session, params.guildId)) {
+      return reply.code(403).send({ ok: false, error: "Forbidden" });
+    }
+
+    const newMembers = await fetchGuildNewMembers(params.guildId).catch(
+      () => [],
+    );
+
+    return {
+      ok: true,
+      guildId: params.guildId,
+      newMembers,
     };
   });
 

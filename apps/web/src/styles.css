@@ -4859,12 +4859,20 @@ a:hover {
 }
 
 /* Las listas de seguimiento van lado a lado: el ancho lo fijan las columnas y no
-   la cantidad de miembros, así las cajas de Home ocupan lo mismo. Con el ancho
-   del panel entran las tres; si no, bajan a dos y después a una. */
+   la cantidad de miembros, así las cajas de Home ocupan lo mismo. Son cuatro
+   paneles (podio, raid leads, activos del mes y nuevos miembros), así que van
+   cuatro arriba; con `auto-fit` el cuarto caía solo a la fila de abajo y quedaba
+   uno al lado de dos huecos. En el medio pasan a dos y dos, y en mobile a una. */
 .home-secondary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
+}
+
+@media (max-width: 1280px) {
+  .home-secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1020px) {

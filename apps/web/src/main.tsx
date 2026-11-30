@@ -129,6 +129,7 @@ import {
   getMe,
   getMemberProfile,
   getMonthlyLeaderboard,
+  getNewMembers,
   getPublicLeaderboard,
   getXpConfig,
   deleteKarutaCard,
@@ -217,6 +218,7 @@ import {
   type MappingGroup,
   type MappingEmoji,
   type GuildRoleDetail,
+  type NewMemberCard,
   type GuildRoster,
   type GuildWidgetStatus,
   type LeaderboardEntry,
@@ -8419,6 +8421,43 @@ function EventReportModal({
 // app. El de los boosters lo pone el CSS del grid (es una sola lista).
 const HOME_LEAD_ACCENT = "201, 138, 27";
 
+// Los miembros nuevos se pintan con el color de su rol más alto. Sin rol con
+// color no hay nada que copiar de Discord, así que va el azul genérico del resto
+// de la app (el mismo de los roles sin paleta).
+const HOME_NEW_MEMBER_ACCENT = "106, 168, 255";
+
+// Color del rol de un miembro nuevo, corregido sólo si sobre el fondo del tema
+// en uso no se leería: los roles de Discord van del casi negro ("Unrank") al
+// blanco ("Priest") y el nombre es lo único que pinta el acento. Se mezcla con
+// el extremo contrario hasta entrar en una banda de luminancia.
+//
+// Es más agresivo que `tierTextColor` a propósito: aquel ajusta plaquitas por un
+// factor y acá el color es el texto de una fila, donde un gris apenas aclarado
+// sigue sin leerse.
+function readableRoleColor(hex: string, theme: "dark" | "light"): string {
+  const dark = theme === "dark";
+  const [r, g, b] = tagRgb(hex);
+  const luminance = (rgb: number[]): number =>
+    0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  const target = 120;
+  const current = luminance([r, g, b]);
+  if (dark ? current >= target : current <= target) {
+    return hex;
+  }
+  for (let step = 1; step <= 20; step += 1) {
+    const t = step / 20;
+    const mixed = [r, g, b].map((channel) =>
+      Math.round(channel + ((dark ? 255 : 0) - channel) * t),
+    );
+    if (dark ? luminance(mixed) >= target : luminance(mixed) <= target) {
+      return `#${mixed
+        .map((channel) => channel.toString(16).padStart(2, "0"))
+        .join("")}`;
+    }
+  }
+  return dark ? "#ffffff" : "#000000";
+}
+
 // Nombre de un booster: los dos colores de su rol en Discord, en degradado. Con
 // degradado el relleno es transparente (background-clip: text) y el text-shadow
 // rosa de la tarjeta se ve como una mancha detrás de las letras.
@@ -8521,7 +8560,10 @@ function HomeView({
   loading,
   monthlyLeaders,
   monthlyLeadersLoading,
+  newMembers,
+  newMembersLoading,
   onOpenProfile,
+  theme,
   username,
 }: {
   boostCount: number | null;
@@ -8534,8 +8576,11 @@ function HomeView({
   loading: boolean;
   monthlyLeaders: LeaderboardEntry[];
   monthlyLeadersLoading: boolean;
+  newMembers: NewMemberCard[];
+  newMembersLoading: boolean;
   // Abre el perfil del miembro clickeado (podio, boosters y raid leads).
   onOpenProfile: (userId: string) => void;
+  theme: "dark" | "light";
   username: string | null;
 }) {
   const top5 = leaderboard.slice(0, 5);
@@ -8707,6 +8752,41 @@ function HomeView({
                   rank={PODIUM_LABELS[entry.rank - 1] ?? String(entry.rank)}
                 />
               ))}
+            </div>
+          )}
+        </section>
+
+        <section className="panel content-panel home-panel">
+          <div className="section-header">
+            <div>
+              <h2>Nuevos miembros</h2>
+              <p>Los últimos cinco en entrar al server.</p>
+            </div>
+          </div>
+          {newMembersLoading ? (
+            <LoadingState label="Cargando nuevos miembros…" />
+          ) : newMembers.length === 0 ? (
+            <p className="admin-empty">Aún no hay miembros nuevos.</p>
+          ) : (
+            <div className="home-member-list">
+              {newMembers.map((member) => {
+                // El acento es el del rol más alto del miembro, ajustado para
+                // el tema en uso: el rol de un recién llegado suele ser claro o
+                // casi negro, y sin ajustar el nombre desaparecía.
+                const hex = roleColorHex(member.roleColor ?? undefined);
+                const accent = hex
+                  ? tagRgb(readableRoleColor(hex, theme)).join(", ")
+                  : HOME_NEW_MEMBER_ACCENT;
+                return (
+                  <HomeMemberRow
+                    accent={accent}
+                    key={member.userId}
+                    member={member}
+                    meta={`Desde ${formatDate24(member.joinedAt)}`}
+                    onOpenProfile={onOpenProfile}
+                  />
+                );
+              })}
             </div>
           )}
         </section>
@@ -9388,11 +9468,14 @@ function App() {
   const [raidLeadsLoading, setRaidLeadsLoading] = useState(true);
   const [monthlyLeaders, setMonthlyLeaders] = useState<LeaderboardEntry[]>([]);
   const [monthlyLeadersLoading, setMonthlyLeadersLoading] = useState(true);
+  const [newMembers, setNewMembers] = useState<NewMemberCard[]>([]);
+  const [newMembersLoading, setNewMembersLoading] = useState(true);
   // Guild de los datos que están en pantalla: al cambiar de guild hay que
   // limpiar, al cambiar de pestaña no.
   const boostersGuildRef = useRef<string | null>(null);
   const raidLeadsGuildRef = useRef<string | null>(null);
   const monthlyLeadersGuildRef = useRef<string | null>(null);
+  const newMembersGuildRef = useRef<string | null>(null);
   const [gamesLoading, setGamesLoading] = useState(true);
   const dashboardGuildRef = useRef<string | null>(null);
   const gameTrackRef = useRef<HTMLDivElement | null>(null);
@@ -12972,6 +13055,43 @@ function App() {
     };
   }, [activeTab, selectedGuildId]);
 
+  // Nuevos miembros: mismo criterio que los raid leads. Cambia solo cuando
+  // alguien entra al server.
+  useEffect(() => {
+    if (activeTab !== "home" || !selectedGuildId) {
+      return;
+    }
+
+    const sameGuild = newMembersGuildRef.current === selectedGuildId;
+    newMembersGuildRef.current = selectedGuildId;
+    if (!sameGuild) {
+      setNewMembers([]);
+      setNewMembersLoading(true);
+    }
+
+    let cancelled = false;
+    getNewMembers(selectedGuildId)
+      .then((members) => {
+        if (!cancelled) {
+          setNewMembers(members);
+        }
+      })
+      .catch(() => {
+        if (!cancelled && !sameGuild) {
+          setNewMembers([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setNewMembersLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, selectedGuildId]);
+
   // Juegos del server: los mide el bot con las presencias. Un fallo acá deja
   // el dashboard sin las portadas, nada más.
   //
@@ -13538,7 +13658,10 @@ function App() {
             loading={loadingGuildData || boostersLoading}
             monthlyLeaders={monthlyLeaders}
             monthlyLeadersLoading={monthlyLeadersLoading}
+            newMembers={newMembers}
+            newMembersLoading={newMembersLoading}
             onOpenProfile={openMemberProfile}
+            theme={theme}
             username={username}
           />
         ) : (

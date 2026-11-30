@@ -330,6 +330,14 @@ export type GuildBooster = GuildMemberCard & {
   premiumSince: string;
 };
 
+// Miembro nuevo de Inicio: cuándo entró y el color de su rol más alto (el que
+// le pinta el nombre en Discord), como número de Discord.
+export type NewMemberCard = GuildMemberCard & {
+  joinedAt: string;
+  roleColor: number | null;
+  roleSecondaryColor: number | null;
+};
+
 // Colores del rol de Server Booster, tal como están en Discord (el `color` es
 // el número de Discord, no un hex: `roleColorHex` lo convierte).
 export type BoosterRoleColors = {
@@ -349,6 +357,20 @@ export async function getRaidLeads(
   );
 
   return data.leads;
+}
+
+// Los últimos cinco en entrar al server.
+export async function getNewMembers(
+  guildId: string,
+): Promise<NewMemberCard[]> {
+  const data = await requestJson<{ newMembers: NewMemberCard[] }>(
+    `/guilds/${guildId}/new-members`,
+    {
+      method: "GET",
+    },
+  );
+
+  return data.newMembers;
 }
 
 export async function getGuildBoosters(

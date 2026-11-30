@@ -830,17 +830,20 @@ ranking. Si el rol no se pudo leer, la web cae a los canónicos de Discord
 
 Home: la tarjeta principal son los **boosters** (los que bancan el server, con
 el acento de Nitro, el contador de boosts y una tarjeta por miembro —
-`.home-member-card`— porque es lo que más se mira) y abajo van tres de
-seguimiento, lado a lado (`.home-secondary`, `auto-fit` de 300 px: entran las tres,
-y si el panel se angosta bajan a dos y después a una): el **podio** por nivel (top
+`.home-member-card`— porque es lo que más se mira) y abajo van cuatro de
+seguimiento, lado a lado (`.home-secondary`, cuatro columnas: con `auto-fit` de
+300 px el cuarto panel caía solo a la fila de abajo; bajan a dos y dos a 1280 px y
+a una sola en mobile): el **podio** por nivel (top
 5 —"Top 5 por nivel"—, con el color de rango de cada puesto —las variables
 `--podium-*`—, el del nivel en el nombre y la fila mostrando **solo el nivel**: el
 XP es la medida del corte mensual, no de este), los **raid leads**
 (`GET /guilds/:guildId/raid-leads`), que son los que
 tienen el rol de Raid Officer mapeado en el roster —liviano a propósito: avatar,
-nick y usuario, porque la fila solo muestra quiénes son—, y los **activos del mes**
+nick y usuario, porque la fila solo muestra quiénes son—, los **activos del mes**
 (`GET /guilds/:guildId/xp/leaderboard/monthly` —"Top 5 personas más activas en el
-mes"—, que sí muestra el XP ganado en el mes). Los leads salen ordenados por XP,
+mes"—, que sí muestra el XP ganado en el mes) y los **nuevos miembros**
+(`GET /guilds/:guildId/new-members`), los últimos cinco en entrar. Los leads
+salen ordenados por XP,
 de mayor a menor (y sin perfil de XP al final), así el orden se lee igual que el
 del podio y no baila entre cargas. Las cajas ocupan el ancho completo sin
 importar cuántos miembros haya: la grilla de tarjetas usa `auto-fit` (con
@@ -849,6 +852,18 @@ comparten la misma fila (`.home-member-row`, con el acento del grupo en
 `--home-member-rgb`), así que no hay dos UI para lo mismo. Ninguna de las listas se
 borra al salir de Home (solo al cambiar de guild): aparecer de golpe después de
 esperar la respuesta era peor.
+
+**Nuevos miembros: el color es el del rol más alto.** El endpoint ordena los
+miembros por `joined_at` (los bots quedan afuera: un bot recién invitado no es
+alguien nuevo en la comunidad) y manda el color del rol de mayor posición **que
+tenga color** —el mismo criterio que usa el cliente de Discord para pintar el
+nombre—, con `joined_at` en ISO para que la fila diga "Desde …". No suma
+consultas: `fetchAllGuildMembers` y `loadGuildRoles` ya están cacheados para el
+roster. Ese color es también el acento de la fila, así que pasa por
+`readableRoleColor`, que lo mezcla con el extremo contrario del tema hasta que se
+lea: los roles van del casi negro (`Unrank`) al blanco (`Priest`) y sin ese ajuste
+el nombre desaparecía en un tema o en el otro. No lleva color de puesto —el orden
+es una fecha, no un ranking—.
 
 **Los activos del mes son un corte, no el acumulado.** `xp_profiles` guarda el
 total histórico, que siempre premia a los que están desde el principio; por eso
