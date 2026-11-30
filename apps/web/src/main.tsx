@@ -8760,7 +8760,7 @@ function HomeView({
           <div className="section-header">
             <div>
               <h2>Nuevos miembros</h2>
-              <p>Los últimos cinco en entrar al server.</p>
+              <p>Los miembros más recientes que se unieron a la comunidad.</p>
             </div>
           </div>
           {newMembersLoading ? (
@@ -8790,6 +8790,49 @@ function HomeView({
             </div>
           )}
         </section>
+      </div>
+    </div>
+  );
+}
+
+// Barra de progreso al siguiente nivel del perfil. Los números vienen del API
+// (`nextLevel`): la fórmula del XP vive en xp-config-store y no se repite acá,
+// así el perfil y el /rank del bot no pueden mostrar cuentas distintas.
+function LevelProgressBar({
+  nextLevel,
+  xp,
+}: {
+  nextLevel: {
+    level: number;
+    levelXp: number;
+    nextLevelXp: number;
+    remaining: number;
+  };
+  xp: number;
+}) {
+  const span = nextLevel.nextLevelXp - nextLevel.levelXp;
+  const into = Math.max(0, xp - nextLevel.levelXp);
+  const percent = span > 0 ? Math.min(100, Math.round((into / span) * 100)) : 0;
+
+  return (
+    <div className="level-progress">
+      <div className="level-progress-head">
+        <span>
+          {into} / {span} XP
+        </span>
+        <span>
+          Faltan {nextLevel.remaining} XP para el nivel {nextLevel.level}
+        </span>
+      </div>
+      <div
+        aria-label={`Progreso al nivel ${nextLevel.level}`}
+        aria-valuemax={span}
+        aria-valuemin={0}
+        aria-valuenow={into}
+        className="level-progress-track"
+        role="progressbar"
+      >
+        <span className="level-progress-fill" style={{ width: `${percent}%` }} />
       </div>
     </div>
   );
@@ -15791,6 +15834,16 @@ function App() {
                                       <span>XP del mes</span>
                                     </div>
                                   </div>
+                                  {xp.nextLevel ? (
+                                    <LevelProgressBar
+                                      nextLevel={xp.nextLevel}
+                                      xp={xp.xp}
+                                    />
+                                  ) : (
+                                    <p className="profile-panel-note">
+                                      Nivel máximo alcanzado.
+                                    </p>
+                                  )}
                                   <p className="profile-panel-note">
                                     {month && month.xp > 0
                                       ? `Este mes lleva ${month.messageCount} mensajes y ${voiceLabel(month.voiceMinutes)} en voz${month.rank ? ` · #${month.rank} del mes` : ""}.`

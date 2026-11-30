@@ -901,6 +901,18 @@ La portada de Discord es apaisada, así que el banner toma un alto proporcional
 (`clamp(240px, 18vw, 320px)`): con un alto fijo quedaba petizo al ensanchar la
 página.
 
+**Cuánto falta para el siguiente nivel lo calcula el API, no la web.** El perfil
+trae `activity.xp.nextLevel` (`level`, `levelXp`, `nextLevelXp`, `remaining`) y la
+web solo dibuja la barra (`.level-progress`): la fórmula del XP es una sola,
+`levelProgress` en
+[xp-config-store.ts](../../apps/api/src/services/xp-config-store.ts), y es la
+misma que usa el `/rank` del bot. Duplicarla en la web era la forma de que el
+perfil y Discord dijeran cosas distintas el día que cambie `levelBaseXp`. El
+nivel 0 arranca en 0 XP (la fórmula no acepta `n = 0` y lo subiría a 1, así que
+la primera barra habría nacido en "0 / 0"), y con `maxLevel` alcanzado
+`nextLevel` viene `null` y el perfil dice "Nivel máximo alcanzado" — un field
+vacío o una barra llena al 100 % mentirían.
+
 Auditoría (solo owner, readonly): `GET /guilds/:guildId/audit-logs`
 
 Reminders (legacy): `GET/POST /guilds/:guildId/reminders`, `DELETE /guilds/:guildId/reminders/:reminderId`

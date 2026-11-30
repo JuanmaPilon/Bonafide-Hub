@@ -257,3 +257,44 @@ export function levelForXp(totalXp: number, levelBaseXp: number): number {
 
   return level;
 }
+
+export type LevelProgress = {
+  // Nivel que viene (el que se alcanza al llegar a `nextLevelXp`).
+  level: number;
+  // XP total acumulada con la que arranca el nivel actual.
+  levelXp: number;
+  // XP total acumulada que pide el nivel que viene.
+  nextLevelXp: number;
+  // Lo que falta desde `xp` hasta `nextLevelXp`.
+  remaining: number;
+};
+
+/**
+ * Progreso dentro del nivel actual: con qué XP arranca, cuánto pide el
+ * siguiente y cuánto falta. `null` cuando no hay siguiente nivel (tope de
+ * `maxLevel` o base inválida): ahí no hay barra que dibujar.
+ */
+export function levelProgress(
+  xp: number,
+  level: number,
+  levelBaseXp: number,
+  maxLevel: number,
+): LevelProgress | null {
+  if (levelBaseXp <= 0) {
+    return null;
+  }
+  if (maxLevel > 0 && level >= maxLevel) {
+    return null;
+  }
+
+  const nextLevel = level + 1;
+  const nextLevelXp = xpRequiredForLevel(nextLevel, levelBaseXp);
+  return {
+    level: nextLevel,
+    // El nivel 0 arranca en 0 XP, no en `base`: la fórmula no acepta n = 0 y lo
+    // sube a 1, así que sin este caso la primera barra nacería vacía ("0/0").
+    levelXp: level <= 0 ? 0 : xpRequiredForLevel(level, levelBaseXp),
+    nextLevelXp,
+    remaining: Math.max(0, nextLevelXp - xp),
+  };
+}

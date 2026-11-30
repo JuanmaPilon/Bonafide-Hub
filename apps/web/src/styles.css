@@ -4485,6 +4485,43 @@ a:hover {
   font-size: 0.78rem;
 }
 
+/* Progreso al siguiente nivel: el texto arriba (lo hecho y lo que falta) y la
+   barra abajo, como el /rank del bot. El relleno usa el degradado de marca. */
+.level-progress {
+  display: grid;
+  gap: 6px;
+}
+
+.level-progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.level-progress-head span:last-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.level-progress-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid var(--line-mid);
+  background: var(--line-soft);
+}
+
+.level-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 240ms ease;
+}
+
 /* Juegos más jugados: la portada del juego (el icono de la app en Discord) con
    el nombre y los días que se lo vio. Las tarjetas se reparten solas. */
 .profile-games {

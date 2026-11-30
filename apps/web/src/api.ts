@@ -480,6 +480,13 @@ export type MemberProfile = {
     xp: {
       level: number;
       messageCount: number;
+      // Progreso al nivel que viene. `null` en el tope: ahí no hay barra.
+      nextLevel: {
+        level: number;
+        levelXp: number;
+        nextLevelXp: number;
+        remaining: number;
+      } | null;
       rank: number;
       voiceMinutes: number;
       xp: number;

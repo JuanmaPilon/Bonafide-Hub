@@ -254,6 +254,7 @@ import {
 } from "./services/role-templates-store.js";
 import {
   getXpConfig,
+  levelProgress,
   type XpConfig,
   type XpRoleRule,
   upsertXpConfig,
@@ -4926,28 +4927,30 @@ export async function buildApp() {
     // misma llamada. La página de perfil se abre con esto, así no hace falta
     // cruzar leaderboard ni juegos del lado de la web.
     const month = xpMonthKey();
-    const [xpProfile, monthlyProfile, games, karutaCards] = await Promise.all([
-      prisma.xpProfile.findUnique({
-        where: { guildId_userId: { guildId: params.guildId, userId } },
-      }),
-      prisma.xpMonthlyProfile.findUnique({
-        where: {
-          guildId_userId_month: { guildId: params.guildId, month, userId },
-        },
-      }),
-      listUserGameActivity({
-        guildId: params.guildId,
-        limit: 4,
-        userId,
-      }).catch(() => []),
-      prisma.karutaCard.count({
-        where: {
+    const [xpProfile, monthlyProfile, games, karutaCards, xpConfig] =
+      await Promise.all([
+        prisma.xpProfile.findUnique({
+          where: { guildId_userId: { guildId: params.guildId, userId } },
+        }),
+        prisma.xpMonthlyProfile.findUnique({
+          where: {
+            guildId_userId_month: { guildId: params.guildId, month, userId },
+          },
+        }),
+        listUserGameActivity({
           guildId: params.guildId,
-          ownerUserId: userId,
-          status: "owned",
-        },
-      }),
-    ]);
+          limit: 4,
+          userId,
+        }).catch(() => []),
+        prisma.karutaCard.count({
+          where: {
+            guildId: params.guildId,
+            ownerUserId: userId,
+            status: "owned",
+          },
+        }),
+        getXpConfig(params.guildId),
+      ]);
 
     // Puesto en el ranking: cuántos perfiles tienen más XP, más uno. Mismo
     // criterio que el leaderboard (orden por XP acumulada, sin desempate).
@@ -4998,6 +5001,15 @@ export async function buildApp() {
             ? {
                 level: xpProfile.level,
                 messageCount: xpProfile.messageCount,
+                // Cuánto falta para el siguiente nivel: la fórmula es del API
+                // (xp-config-store), no de la web, para que el hub y el /rank
+                // del bot no puedan mostrar cuentas distintas.
+                nextLevel: levelProgress(
+                  xpProfile.xp,
+                  xpProfile.level,
+                  xpConfig.levelBaseXp,
+                  xpConfig.maxLevel,
+                ),
                 rank: xpRank + 1,
                 voiceMinutes: xpProfile.voiceMinutes,
                 xp: xpProfile.xp,
