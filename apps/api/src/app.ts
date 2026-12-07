@@ -271,6 +271,7 @@ import {
   listPendingDecayNotices,
   listXpProfiles,
   markDecayNoticesSent,
+  recalcXpLevels,
   resetAllXp,
   resetXpProfile,
   saveLeaderboardIdentities,
@@ -5190,6 +5191,21 @@ export async function buildApp() {
       console.log(
         `[xp] decaimiento activado en ${params.guildId}: ${seeded} perfiles sembrados`,
       );
+    }
+
+    // El nivel guardado depende de la XP base y del cap: si cambian, hay que
+    // recalcular o el rol y el decaimiento quedan mintiendo.
+    if (
+      previousXpConfig.levelBaseXp !== xpConfig.levelBaseXp ||
+      previousXpConfig.maxLevel !== xpConfig.maxLevel
+    ) {
+      const recalced = await recalcXpLevels(params.guildId);
+      if (recalced.updated > 0) {
+        console.log(
+          `[xp] niveles recalculados en ${params.guildId}: ${recalced.updated} perfiles`,
+        );
+        await upsertGuildConfig(params.guildId, { xpSyncRequested: true });
+      }
     }
 
     // Detalle del cambio: solo los valores que se movieron y de qué a qué.    // El panel manda la config completa en cada guardado, así que sin diff el

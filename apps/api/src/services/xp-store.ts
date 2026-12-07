@@ -508,6 +508,44 @@ export async function listXpGuildIds(): Promise<string[]> {
 }
 
 /**
+ * Recalcula el nivel guardado de todos los perfiles desde su XP.
+ *
+ * El nivel es una función de la XP y de `levelBaseXp`, pero se guarda en la fila
+ * y sólo se reescribe cuando el perfil gana XP o decae. Cambiar la XP base (o el
+ * cap) dejaba a medio servidor con un nivel que ya no correspondía: en
+ * producción, pasar de 50 a 60 dejó 31 de 68 perfiles desfasados y 4 con un rol
+ * que no les tocaba. Con el decaimiento encendido eso además miente sobre cuánto
+ * les falta para bajar, así que al cambiar la base hay que recalcular.
+ */
+export async function recalcXpLevels(
+  guildId: string,
+): Promise<{ updated: number }> {
+  const xpConfig = await getXpConfig(guildId);
+  const profiles = await prisma.xpProfile.findMany({
+    select: { level: true, userId: true, xp: true },
+    where: { guildId },
+  });
+
+  let updated = 0;
+  for (const profile of profiles) {
+    let nextLevel = levelForXp(profile.xp, xpConfig.levelBaseXp);
+    if (xpConfig.maxLevel > 0) {
+      nextLevel = Math.min(nextLevel, xpConfig.maxLevel);
+    }
+    if (nextLevel === profile.level) {
+      continue;
+    }
+    await prisma.xpProfile.update({
+      data: { level: nextLevel },
+      where: { guildId_userId: { guildId, userId: profile.userId } },
+    });
+    updated += 1;
+  }
+
+  return { updated };
+}
+
+/**
  * Siembra las marcas de actividad de una guild con la última fecha conocida de
  * cada perfil (`updatedAt`).
  *
