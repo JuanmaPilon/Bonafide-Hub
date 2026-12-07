@@ -1,4 +1,9 @@
 import { prisma } from "../db/prisma.js";
+import {
+  DEFAULT_DECAY_MULTIPLIERS,
+  type DecayMultipliers,
+  normalizeDecayMultipliers,
+} from "./xp-decay.js";
 
 export type XpRoleMultiplier = {
   multiplier: number;
@@ -27,6 +32,13 @@ function normalizeColor(raw: unknown): string | undefined {
 
 export type XpConfig = {
   cooldownSeconds: number;
+  // Decaimiento por inactividad (ver xp-decay.ts).
+  decayEnabled: boolean;
+  decayGraceDays: number;
+  decayLevelsPerWeek: number;
+  decayMultipliers: DecayMultipliers;
+  // Se escribe sola al encender el decaimiento: es el piso del primer descuento.
+  decayStartedAt: string | null;
   guildId: string;
   levelBaseXp: number;
   levelRoles: XpRoleRule[];
@@ -39,6 +51,11 @@ export type XpConfig = {
 
 const DEFAULT_CONFIG: Omit<XpConfig, "guildId"> = {
   cooldownSeconds: 60,
+  decayEnabled: false,
+  decayGraceDays: 7,
+  decayLevelsPerWeek: 1,
+  decayMultipliers: DEFAULT_DECAY_MULTIPLIERS,
+  decayStartedAt: null,
   levelBaseXp: 100,
   levelRoles: [],
   maxLevel: 0,
@@ -50,6 +67,11 @@ const DEFAULT_CONFIG: Omit<XpConfig, "guildId"> = {
 
 type XpConfigRecord = {
   cooldownSeconds: number;
+  decayEnabled: boolean;
+  decayGraceDays: number;
+  decayLevelsPerWeek: number;
+  decayMultipliers: unknown;
+  decayStartedAt: Date | null;
   guildId: string;
   levelBaseXp: number;
   levelRoles: unknown;
@@ -115,6 +137,14 @@ function toXpConfig(record: XpConfigRecord | null): XpConfig {
 
   return {
     cooldownSeconds: record?.cooldownSeconds ?? DEFAULT_CONFIG.cooldownSeconds,
+    decayEnabled: record?.decayEnabled ?? DEFAULT_CONFIG.decayEnabled,
+    decayGraceDays: record?.decayGraceDays ?? DEFAULT_CONFIG.decayGraceDays,
+    decayLevelsPerWeek:
+      record?.decayLevelsPerWeek ?? DEFAULT_CONFIG.decayLevelsPerWeek,
+    decayMultipliers: normalizeDecayMultipliers(
+      record?.decayMultipliers ?? DEFAULT_CONFIG.decayMultipliers,
+    ),
+    decayStartedAt: record?.decayStartedAt?.toISOString() ?? null,
     guildId: record?.guildId ?? "",
     levelBaseXp: record?.levelBaseXp ?? DEFAULT_CONFIG.levelBaseXp,
     levelRoles,
@@ -179,6 +209,10 @@ function normalizeRoleMultipliers(
 export async function upsertXpConfig(input: {
   guildId: string;
   cooldownSeconds?: number;
+  decayEnabled?: boolean;
+  decayGraceDays?: number;
+  decayLevelsPerWeek?: number;
+  decayMultipliers?: DecayMultipliers;
   levelBaseXp?: number;
   levelRoles?: XpRoleRule[];
   maxLevel?: number;
@@ -188,8 +222,23 @@ export async function upsertXpConfig(input: {
   voiceXpPerMinute?: number;
 }): Promise<XpConfig> {
   const current = await getXpConfig(input.guildId);
+  // Encender el decaimiento arranca el reloj; apagarlo lo borra, así volver a
+  // encenderlo no descuenta el tiempo que estuvo apagado.
+  const nextEnabled = input.decayEnabled ?? current.decayEnabled;
+  const decayStartedAt = !nextEnabled
+    ? null
+    : current.decayEnabled
+      ? (current.decayStartedAt ?? new Date().toISOString())
+      : new Date().toISOString();
   const next = {
     cooldownSeconds: input.cooldownSeconds ?? current.cooldownSeconds,
+    decayEnabled: nextEnabled,
+    decayGraceDays: input.decayGraceDays ?? current.decayGraceDays,
+    decayLevelsPerWeek: input.decayLevelsPerWeek ?? current.decayLevelsPerWeek,
+    decayMultipliers: input.decayMultipliers
+      ? normalizeDecayMultipliers(input.decayMultipliers)
+      : current.decayMultipliers,
+    decayStartedAt,
     levelBaseXp: input.levelBaseXp ?? current.levelBaseXp,
     levelRoles: input.levelRoles
       ? normalizeLevelRoles(input.levelRoles)
@@ -207,6 +256,13 @@ export async function upsertXpConfig(input: {
     where: { guildId: input.guildId },
     update: {
       cooldownSeconds: next.cooldownSeconds,
+      decayEnabled: next.decayEnabled,
+      decayGraceDays: next.decayGraceDays,
+      decayLevelsPerWeek: next.decayLevelsPerWeek,
+      decayMultipliers: next.decayMultipliers,
+      decayStartedAt: next.decayStartedAt
+        ? new Date(next.decayStartedAt)
+        : null,
       levelBaseXp: next.levelBaseXp,
       levelRoles: next.levelRoles,
       maxLevel: next.maxLevel,
@@ -218,6 +274,9 @@ export async function upsertXpConfig(input: {
     create: {
       guildId: input.guildId,
       ...next,
+      decayStartedAt: next.decayStartedAt
+        ? new Date(next.decayStartedAt)
+        : null,
     },
   });
 

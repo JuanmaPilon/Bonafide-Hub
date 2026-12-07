@@ -438,8 +438,23 @@ export type XpRoleRule = {
   stacking: "stack" | "replace";
 };
 
+// Multiplicadores del decaimiento por patrón de actividad: los dos juntos
+// protegen más que la voz sola, y la voz protege más que los mensajes.
+export type DecayMultipliers = {
+  both: number;
+  message: number;
+  none: number;
+  voice: number;
+};
+
 export type XpConfig = {
   cooldownSeconds: number;
+  decayEnabled: boolean;
+  decayGraceDays: number;
+  decayLevelsPerWeek: number;
+  decayMultipliers: DecayMultipliers;
+  // Cuándo se encendió el decaimiento (lo escribe el API al activarlo).
+  decayStartedAt: string | null;
   guildId: string;
   levelBaseXp: number;
   levelRoles: XpRoleRule[];

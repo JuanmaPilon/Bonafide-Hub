@@ -1,0 +1,174 @@
+// Decaimiento de XP por inactividad.
+//
+// La unidad no es la XP sino el NIVEL. Con la fórmula del proyecto
+// (`xpRequiredForLevel`) cada nivel n cuesta `base * n`, que crece lineal con el
+// nivel: un monto fijo de XP por semana es el 18 % del nivel 10 pero el 0,09 %
+// del acumulado de un nivel 100, así que castiga al chico y no toca al grande.
+// Perder una fracción del nivel actual se siente igual en todos los niveles:
+// con `1 / tasa` semanas de inactividad se baja exactamente un nivel, sea el 8
+// o el 70.
+//
+// El patrón de actividad modula la velocidad: la voz prueba presencia real en el
+// server (no se puede escribir desde el teléfono mientras se está en otra cosa),
+// así que protege más que los mensajes, y hacer las dos cosas protege más que
+// cualquiera sola.
+
+export type DecayPattern = "both" | "message" | "none" | "voice";
+
+export type DecayMultipliers = Record<DecayPattern, number>;
+
+// Lo que dura "activo" una marca de actividad para clasificar el patrón. Más
+// largo que la gracia a propósito: la gracia dice CUÁNDO empieza a decaer, esto
+// dice CÓMO es la persona.
+export const DECAY_PATTERN_WINDOW_DAYS = 30;
+
+export const DEFAULT_DECAY_MULTIPLIERS: DecayMultipliers = {
+  both: 0.25,
+  message: 1,
+  none: 1.5,
+  voice: 0.5,
+};
+
+// Los multiplicadores vienen de la base como Json sin forma; se normalizan a
+// números >= 0 y se completan con los defaults.
+export function normalizeDecayMultipliers(value: unknown): DecayMultipliers {
+  const raw = (value ?? {}) as Partial<Record<DecayPattern, unknown>>;
+  const read = (key: DecayPattern): number => {
+    const parsed = Number(raw[key]);
+    return Number.isFinite(parsed) && parsed >= 0
+      ? parsed
+      : DEFAULT_DECAY_MULTIPLIERS[key];
+  };
+  return {
+    both: read("both"),
+    message: read("message"),
+    none: read("none"),
+    voice: read("voice"),
+  };
+}
+
+/**
+ * Patrón de actividad de alguien, mirando sus dos últimas marcas. `null` en
+ * ambas es "none" (nunca participó).
+ */
+export function decayPattern(input: {
+  lastMessageAt: Date | null;
+  lastVoiceAt: Date | null;
+  now: Date;
+  windowDays?: number;
+}): DecayPattern {
+  const windowMs =
+    (input.windowDays ?? DECAY_PATTERN_WINDOW_DAYS) * 24 * 60 * 60 * 1000;
+  const since = input.now.getTime() - windowMs;
+  const spoke = Boolean(
+    input.lastVoiceAt && input.lastVoiceAt.getTime() >= since,
+  );
+  const wrote = Boolean(
+    input.lastMessageAt && input.lastMessageAt.getTime() >= since,
+  );
+  if (spoke && wrote) {
+    return "both";
+  }
+  if (spoke) {
+    return "voice";
+  }
+  return wrote ? "message" : "none";
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export type DecayResult = {
+  // Días que se están descontando (ya sin la gracia).
+  days: number;
+  // XP a restar, redondeada hacia arriba para que nunca sea 0 mientras haya
+  // inactividad (con tasas chicas y niveles bajos el redondeo la anulaba).
+  amount: number;
+  // Fecha desde la que se cuenta. Se guarda como `lastDecayAt`.
+  from: Date;
+  pattern: DecayPattern;
+};
+
+/**
+ * Cuánto XP corresponde descontar por el tramo de inactividad que va desde
+ * `lastDecayAt` (o desde el fin de la gracia) hasta `now`.
+ *
+ * Devuelve `null` cuando no hay nada que descontar: todavía está en gracia, no
+ * hay actividad previa registrada, el decay está apagado o no hay XP.
+ *
+ * No hace catch-up retroactivo: el tramo arranca como muy temprano cuando se
+ * encendió el decaimiento (`startedAt`), nunca antes. Sin eso, el primer barrido
+ * le descontaba a un inactivo todo el tiempo que llevaba sin jugar.
+ */
+export function computeDecay(input: {
+  enabled: boolean;
+  graceDays: number;
+  lastDecayAt: Date | null;
+  lastMessageAt: Date | null;
+  lastVoiceAt: Date | null;
+  levelsPerWeek: number;
+  level: number;
+  levelBaseXp: number;
+  multipliers: DecayMultipliers;
+  now: Date;
+  // Cuándo se encendió el decaimiento. Es el piso del primer descuento: sin él,
+  // alguien inactivo desde hace meses perdería todo de golpe el primer día.
+  startedAt: Date | null;
+  xp: number;
+}): DecayResult | null {
+  if (!input.enabled || input.xp <= 0 || !input.startedAt) {
+    return null;
+  }
+
+  const activity = [input.lastMessageAt, input.lastVoiceAt]
+    .filter((date): date is Date => Boolean(date))
+    .reduce<Date | null>(
+      (latest, date) =>
+        !latest || date.getTime() > latest.getTime() ? date : latest,
+      null,
+    );
+  // Nunca participó: no hay "última actividad" contra la cual medir, y descontar
+  // por un reloj que arranca en la creación del perfil sería castigar por no
+  // haber existido.
+  if (!activity) {
+    return null;
+  }
+
+  const graceMs = Math.max(0, input.graceDays) * DAY_MS;
+  const graceEndsAt = activity.getTime() + graceMs;
+  if (input.now.getTime() <= graceEndsAt) {
+    return null;
+  }
+
+  // Sin catch-up: el tramo nunca arranca antes de que el sistema existiera. Si
+  // el barrido no corrió, arranca donde quedó `lastDecayAt` (o al encenderse).
+  const fromMs = Math.max(
+    graceEndsAt,
+    input.lastDecayAt?.getTime() ?? 0,
+    input.startedAt.getTime(),
+  );
+  const days = (input.now.getTime() - fromMs) / DAY_MS;
+  if (days <= 0) {
+    return null;
+  }
+
+  const pattern = decayPattern({
+    lastMessageAt: input.lastMessageAt,
+    lastVoiceAt: input.lastVoiceAt,
+    now: input.now,
+  });
+  const multiplier = input.multipliers[pattern];
+
+  // Un nivel cuesta `base * n`: es lo mismo que `xpRequiredForLevel(n) -
+  // xpRequiredForLevel(n-1)`, escrito sin la resta para no depender del redondeo.
+  const levelCost = input.levelBaseXp * Math.max(1, input.level);
+  const weekly = Math.max(0, input.levelsPerWeek) * levelCost;
+  // El tramo se mide con el nivel ACTUAL. Con un barrido por hora son horas y no
+  // se nota, pero si el proceso estuvo caído el tramo es largo y el nivel real
+  // habría bajado en el medio: se capea a la XP que hay para no descontar de más.
+  const amount = Math.min(
+    Math.ceil(weekly * multiplier * (days / 7)),
+    Math.max(0, input.xp),
+  );
+
+  return { amount, days, from: input.now, pattern };
+}

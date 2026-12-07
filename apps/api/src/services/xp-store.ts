@@ -1,4 +1,5 @@
 import { prisma } from "../db/prisma.js";
+import { computeDecay } from "./xp-decay.js";
 import {
   getXpConfig,
   levelForXp,
@@ -111,6 +112,13 @@ export async function addXp(input: {
     (existing?.messageCount ?? 0) + (source === "message" ? 1 : 0);
   const nextVoiceMinutes =
     (existing?.voiceMinutes ?? 0) + (source === "voice" ? 1 : 0);
+  // Marca de actividad por tipo: es lo que alimenta el decaimiento (la voz
+  // protege más que el mensaje, y las dos juntas más que cualquiera sola).
+  const activityNow = new Date();
+  const activityMark =
+    source === "voice"
+      ? { lastVoiceAt: activityNow }
+      : { lastMessageAt: activityNow };
 
   const record = await prisma.xpProfile.upsert({
     where: {
@@ -120,12 +128,14 @@ export async function addXp(input: {
       },
     },
     update: {
+      ...activityMark,
       level: nextLevel,
       messageCount: nextMessageCount,
       voiceMinutes: nextVoiceMinutes,
       xp: nextXp,
     },
     create: {
+      ...activityMark,
       guildId: input.guildId,
       level: nextLevel,
       messageCount: nextMessageCount,
@@ -495,4 +505,105 @@ export async function deleteXpProfiles(
 export async function listXpGuildIds(): Promise<string[]> {
   const rows = await prisma.xpProfile.groupBy({ by: ["guildId"] });
   return rows.map((row) => row.guildId);
+}
+
+/**
+ * Siembra las marcas de actividad de una guild con la última fecha conocida de
+ * cada perfil (`updatedAt`).
+ *
+ * Existe sólo para el día que se enciende el decaimiento: los perfiles creados
+ * antes no tienen `lastMessageAt`/`lastVoiceAt`, y sin marca el decaimiento los
+ * ignora (el cálculo devuelve `null` para quien nunca participó). Se siembran
+ * los dos con la misma fecha porque el acumulado no dice cuándo fue cada cosa.
+ *
+ * Sólo toca los que no tienen marca: correrlo dos veces no pisa datos buenos.
+ */
+export async function seedXpActivityMarks(guildId: string): Promise<number> {
+  const result = await prisma.$executeRaw`
+    update xp_profiles
+       set "lastMessageAt" = "updatedAt",
+           "lastVoiceAt" = "updatedAt"
+     where "guildId" = ${guildId}
+       and "lastMessageAt" is null
+       and "lastVoiceAt" is null`;
+  return Number(result);
+}
+
+export type DecaySummary = {  // Perfiles a los que se les descontó algo.
+  decayed: number;
+  // Perfiles que bajaron de nivel (el bot tiene que re-aplicar roles).
+  levelDown: number;
+};
+
+/**
+ * Aplica el decaimiento por inactividad de una guild.
+ *
+ * Es idempotente y no tiene catch-up: el tramo se cuenta desde `lastDecayAt` (o
+ * desde el final de la gracia la primera vez), así que correrlo dos veces el
+ * mismo día no descuenta dos veces y un barrido que no corrió no acumula deuda.
+ *
+ * La XP NUNCA baja del piso del nivel 0 y el ranking mensual no se toca: es un
+ * corte de "quién hizo algo este mes", no un acumulado.
+ */
+export async function applyXpDecay(
+  guildId: string,
+  now = new Date(),
+): Promise<DecaySummary> {
+  const xpConfig = await getXpConfig(guildId);
+  const summary: DecaySummary = { decayed: 0, levelDown: 0 };
+  if (!xpConfig.decayEnabled) {
+    return summary;
+  }
+
+  const profiles = await prisma.xpProfile.findMany({
+    select: {
+      lastDecayAt: true,
+      lastMessageAt: true,
+      lastVoiceAt: true,
+      level: true,
+      userId: true,
+      xp: true,
+    },
+    where: { guildId },
+  });
+
+  for (const profile of profiles) {
+    const decay = computeDecay({
+      enabled: true,
+      graceDays: xpConfig.decayGraceDays,
+      lastDecayAt: profile.lastDecayAt,
+      lastMessageAt: profile.lastMessageAt,
+      lastVoiceAt: profile.lastVoiceAt,
+      level: profile.level,
+      levelBaseXp: xpConfig.levelBaseXp,
+      levelsPerWeek: xpConfig.decayLevelsPerWeek,
+      multipliers: xpConfig.decayMultipliers,
+      now,
+      startedAt: xpConfig.decayStartedAt
+        ? new Date(xpConfig.decayStartedAt)
+        : null,
+      xp: profile.xp,
+    });
+    if (!decay) {
+      continue;
+    }
+
+    const nextXp = Math.max(0, profile.xp - decay.amount);
+    if (nextXp === profile.xp) {
+      continue;
+    }
+    const nextLevel = levelForXp(nextXp, xpConfig.levelBaseXp);
+
+    await prisma.xpProfile.update({
+      data: { lastDecayAt: decay.from, level: nextLevel, xp: nextXp },
+      where: { guildId_userId: { guildId, userId: profile.userId } },
+    });
+
+    summary.decayed += 1;
+    if (nextLevel < profile.level) {
+      summary.levelDown += 1;
+    }
+  }
+
+  return summary;
 }

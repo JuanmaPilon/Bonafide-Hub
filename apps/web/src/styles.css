@@ -1569,6 +1569,15 @@ a:hover {
   text-transform: none;
 }
 
+/* Aclaración en un grupo del panel: texto neutro, no la advertencia naranja de
+   `.admin-note`. */
+.admin-group-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
 .admin-list {
   display: grid;
   gap: 6px;

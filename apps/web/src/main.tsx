@@ -62,6 +62,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { RaidLogsBoard } from "./RaidLogsBoard";
+import { FormSwitch } from "./FormSwitch";
 import {
   roleChipClass,
   roleChipStyle,
@@ -676,38 +677,7 @@ function ModalPortal({ children }: { children: ReactNode }) {
   return createPortal(children, document.body);
 }
 
-// Switch chico para los formularios: una fila con el interruptor y su rótulo,
-// sin la caja grande de `.module-toggle` (pensada para paneles de configuración).
-function FormSwitch({
-  checked,
-  disabled,
-  label,
-  onChange,
-}: {
-  checked: boolean;
-  disabled?: boolean;
-  label: string;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label
-      className={`form-switch${checked ? " checked" : ""}${disabled ? " disabled" : ""}`}
-    >
-      <span className="module-switch">
-        <input
-          checked={checked}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.checked)}
-          type="checkbox"
-        />
-        <span aria-hidden="true" className="module-switch-track">
-          <span className="module-switch-thumb" />
-        </span>
-      </span>
-      <span className="form-switch-label">{label}</span>
-    </label>
-  );
-}
+// Switch chico para los formularios: ver FormSwitch.tsx.
 
 // Tarjeta de álbum de Karuta (Colección). Un álbum de Karuta tiene una
 // imagen por página (ka muestra "Showing page N of M"), así que mostrarlas

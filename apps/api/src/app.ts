@@ -261,6 +261,7 @@ import {
 } from "./services/xp-config-store.js";
 import {
   addXp,
+  applyXpDecay,
   deleteXpProfiles,
   getLeaderboard,
   getMonthlyLeaderboard,
@@ -271,6 +272,7 @@ import {
   resetAllXp,
   resetXpProfile,
   saveLeaderboardIdentities,
+  seedXpActivityMarks,
   setXpLevel,
   type XpImportEntry,
   xpMonthKey,
@@ -1313,6 +1315,53 @@ function startXpExMemberCleanup(): void {
   xpExMemberTimer = setInterval(
     () => void runXpExMemberCleanup(),
     XP_EX_MEMBER_SYNC_INTERVAL_MS,
+  );
+}
+
+// Decaimiento por inactividad. Corre cada hora, pero no importa la frecuencia:
+// cada perfil se mide contra su propio `lastDecayAt`, así que corridas de más no
+// descuentan de más y un rato caído no acumula deuda.
+//
+// Cuando alguien baja de nivel hay que re-aplicar los roles de nivel en Discord.
+// El API no toca Discord para eso: deja `xpSyncRequested` y el bot (que ya hace
+// polling cada 30 s) corre su sincronización completa.
+const XP_DECAY_INTERVAL_MS = 60 * 60 * 1000;
+let xpDecayTimer: NodeJS.Timeout | null = null;
+let xpDecayRunning = false;
+
+async function runXpDecaySweep(): Promise<void> {
+  if (xpDecayRunning) {
+    return;
+  }
+  xpDecayRunning = true;
+  try {
+    for (const guildId of await listXpGuildIds()) {
+      const summary = await applyXpDecay(guildId);
+      if (summary.decayed === 0) {
+        continue;
+      }
+      console.log(
+        `[api] decaimiento de XP en ${guildId}: ${summary.decayed} perfil/es, ${summary.levelDown} bajaron de nivel`,
+      );
+      if (summary.levelDown > 0) {
+        await upsertGuildConfig(guildId, { xpSyncRequested: true });
+      }
+    }
+  } catch (error) {
+    console.error("[api] xp decay sweep failed", error);
+  } finally {
+    xpDecayRunning = false;
+  }
+}
+
+function startXpDecaySweep(): void {
+  if (xpDecayTimer) {
+    return;
+  }
+  void runXpDecaySweep();
+  xpDecayTimer = setInterval(
+    () => void runXpDecaySweep(),
+    XP_DECAY_INTERVAL_MS,
   );
 }
 
@@ -5064,6 +5113,10 @@ export async function buildApp() {
     const xpConfig = await upsertXpConfig({
       guildId: params.guildId,
       cooldownSeconds: body.cooldownSeconds,
+      decayEnabled: body.decayEnabled,
+      decayGraceDays: body.decayGraceDays,
+      decayLevelsPerWeek: body.decayLevelsPerWeek,
+      decayMultipliers: body.decayMultipliers,
       levelBaseXp: body.levelBaseXp,
       levelRoles: body.levelRoles as XpRoleRule[] | undefined,
       maxLevel: body.maxLevel,
@@ -5073,8 +5126,16 @@ export async function buildApp() {
       voiceXpPerMinute: body.voiceXpPerMinute,
     });
 
-    // Detalle del cambio: solo los valores que se movieron y de qué a qué.
-    // El panel manda la config completa en cada guardado, así que sin diff el
+    // Al encender el decaimiento hay que sembrar la última actividad conocida de
+    // cada perfil: sin marca, el cálculo los ignora y no decaería nadie.
+    if (!previousXpConfig.decayEnabled && xpConfig.decayEnabled) {
+      const seeded = await seedXpActivityMarks(params.guildId);
+      console.log(
+        `[xp] decaimiento activado en ${params.guildId}: ${seeded} perfiles sembrados`,
+      );
+    }
+
+    // Detalle del cambio: solo los valores que se movieron y de qué a qué.    // El panel manda la config completa en cada guardado, así que sin diff el
     // registro no diría nada útil. Si no cambió nada, no se registra.
     const xpDetails = describeXpConfigChanges(
       previousXpConfig,
@@ -10585,6 +10646,7 @@ export async function buildApp() {
   startKarutaCardImageSync();
   startRaidLogSync();
   startXpExMemberCleanup();
+  startXpDecaySweep();
 
   return app;
 }

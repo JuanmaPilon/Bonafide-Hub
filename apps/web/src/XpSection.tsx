@@ -9,13 +9,33 @@ import {
   PencilSimple,
   Plus,
   Trash,
+  TrendDown,
   TrendUp,
   UploadSimple,
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
-import type { GuildRole, XpConfig, XpRoleRule } from "./api";
+import type {
+  DecayMultipliers,
+  GuildRole,
+  XpConfig,
+  XpRoleRule,
+} from "./api";
+import { FormSwitch } from "./FormSwitch";
+import { formatDate24 } from "./datetime";
 import { roleChipClass, roleChipStyle, roleColorHex, roleNameStyle } from "./roles";
+
+// Los cuatro patrones de actividad del decaimiento, en el orden en que se
+// muestran los campos.
+const DECAY_PATTERN_FIELDS: Array<{
+  key: keyof DecayMultipliers;
+  label: string;
+}> = [
+  { key: "both", label: "Multiplicador: escribió y habló" },
+  { key: "voice", label: "Multiplicador: sólo voz" },
+  { key: "message", label: "Multiplicador: sólo mensajes" },
+  { key: "none", label: "Multiplicador: nada" },
+];
 
 type XpSectionProps = {
   config: XpConfig;
@@ -36,11 +56,13 @@ function ConfigNumber({
   clampMin,
   label,
   onChange,
+  step,
   value,
 }: {
   clampMin?: number;
   label: string;
   onChange: (value: number) => void;
+  step?: number;
   value: number;
 }) {
   return (
@@ -52,6 +74,7 @@ function ConfigNumber({
           const next = Number(event.target.value) || 0;
           onChange(clampMin === undefined ? next : Math.max(clampMin, next));
         }}
+        step={step}
         type="number"
         value={value}
       />
@@ -353,6 +376,67 @@ export function XpSection({
             value={config.maxLevel}
           />
         </div>
+      </section>
+
+      <section className="admin-group admin-group--sep">
+        <span className="admin-group-head">
+          <TrendDown weight="fill" aria-hidden="true" />
+          Decaimiento por inactividad
+        </span>
+        <p className="admin-group-note">
+          Pierde una fracción de su nivel por semana sin actividad, después de la
+          gracia. La voz protege más que los mensajes.
+        </p>        <FormSwitch
+          checked={config.decayEnabled}
+          label="Activar decaimiento"
+          onChange={(decayEnabled) =>
+            patch((current) => ({ ...current, decayEnabled }))
+          }
+        />
+        <div className="form-grid">
+          <ConfigNumber
+            clampMin={0}
+            label="Días de gracia"
+            onChange={(decayGraceDays) =>
+              patch((current) => ({ ...current, decayGraceDays }))
+            }
+            value={config.decayGraceDays}
+          />
+          <ConfigNumber
+            clampMin={0}
+            label="Niveles que pierde por semana"
+            onChange={(decayLevelsPerWeek) =>
+              patch((current) => ({ ...current, decayLevelsPerWeek }))
+            }
+            step={0.05}
+            value={config.decayLevelsPerWeek}
+          />
+        </div>
+        <div className="form-grid">
+          {DECAY_PATTERN_FIELDS.map((field) => (
+            <ConfigNumber
+              clampMin={0}
+              key={field.key}
+              label={field.label}
+              onChange={(value) =>
+                patch((current) => ({
+                  ...current,
+                  decayMultipliers: {
+                    ...current.decayMultipliers,
+                    [field.key]: value,
+                  },
+                }))
+              }
+              step={0.05}
+              value={config.decayMultipliers[field.key]}
+            />
+          ))}
+        </div>
+        {config.decayEnabled && config.decayStartedAt ? (
+          <p className="admin-group-note">
+            Cuenta desde {formatDate24(config.decayStartedAt)}.
+          </p>
+        ) : null}
       </section>
 
       <section className="admin-group admin-group--sep">

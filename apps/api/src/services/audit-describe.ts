@@ -26,6 +26,7 @@ import type { DailyMessage } from "./daily-messages-store.js";
 import { formatDurationHours } from "./duration.js";
 import type { AdminRoleRule, GuildConfig } from "./guild-config-store.js";
 import type { HubEvent } from "./events-store.js";
+import type { DecayMultipliers } from "./xp-decay.js";
 import type {
   XpConfig,
   XpRoleMultiplier,
@@ -463,6 +464,13 @@ export function describeXpConfigChanges(
           .join(", ")
       : null;
 
+  const decayMultipliersText = (
+    value: DecayMultipliers | undefined,
+  ): string | null =>
+    value
+      ? `ambos x${value.both}, voz x${value.voice}, mensajes x${value.message}, nada x${value.none}`
+      : null;
+
   return describeAuditChanges([
     {
       after: next.messageXp,
@@ -505,6 +513,29 @@ export function describeXpConfigChanges(
       "roles por nivel",
       levelRolesText(previous.levelRoles),
       levelRolesText(next.levelRoles),
+    ),
+    {
+      after: next.decayEnabled,
+      before: previous.decayEnabled,
+      format: (value) => (value ? "activado" : "desactivado"),
+      label: "decaimiento por inactividad",
+    },
+    {
+      after: next.decayGraceDays,
+      before: previous.decayGraceDays,
+      format: (value) => `${value} días de gracia`,
+      label: "gracia del decaimiento",
+    },
+    {
+      after: next.decayLevelsPerWeek,
+      before: previous.decayLevelsPerWeek,
+      format: (value) => `${value} niveles por semana`,
+      label: "velocidad del decaimiento",
+    },
+    auditTextChange(
+      "multiplicadores del decaimiento",
+      decayMultipliersText(previous.decayMultipliers),
+      decayMultipliersText(next.decayMultipliers),
     ),
   ]);
 }

@@ -874,6 +874,47 @@ anteriores quedan como historial. El nivel y el nombre/avatar salen de
 `xp_profiles`, que es donde vive la identidad conocida. La pestaña se llama
 **Home** (la ruta ya era `home`).
 
+**Decaimiento por inactividad.** Quien no participa pierde XP. La unidad es el
+**nivel**, no la XP: con `xpRequiredForLevel` cada nivel n cuesta `base * n`, que
+crece con el nivel, así que un monto fijo de XP por semana castiga al chico (18 %
+de un nivel 10) y no toca al grande (0,09 % del acumulado de un 100). Perder una
+fracción del nivel actual se siente igual en todos: con `1 / tasa` semanas se baja
+exactamente un nivel, sea el 8 o el 70.
+
+El patrón de actividad decide la velocidad, mirando los últimos **30 días**
+(`DECAY_PATTERN_WINDOW_DAYS`, más largo que la gracia a propósito: la gracia dice
+*cuándo* empieza a decaer, la ventana dice *cómo* es la persona). La voz protege
+más que los mensajes —prueba presencia real en el server— y hacer las dos cosas
+más que cualquiera sola. Los cuatro multiplicadores se configuran en el panel:
+
+| Patrón | Por defecto |
+|---|---|
+| Escribió y habló | 0,25× |
+| Sólo voz | 0,5× |
+| Sólo mensajes | 1× |
+| Nada | 1,5× |
+
+Tres detalles que sostienen el sistema:
+
+1. **El ancla no es `updatedAt`.** `xp_profiles` tiene `lastMessageAt` y
+   `lastVoiceAt`, que escribe sólo `addXp`. `updatedAt` lo toca
+   `saveLeaderboardIdentities`, así que cambiarse el nick habría reseteado el
+   contador.
+2. **`decayStartedAt` evita el catch-up retroactivo.** Sin él, el primer barrido
+   descontaba todo el tiempo que la persona llevaba inactiva: en producción eran
+   53 días de golpe y varias pérdidas de rol el día 1. El tramo nunca arranca
+   antes de que se encendiera, y encender/apagar reinicia el reloj.
+3. **`lastDecayAt` hace el barrido idempotente.** Cada perfil se mide contra su
+   propia marca, así correrlo dos veces el mismo día no descuenta dos veces y un
+   rato caído no acumula deuda (`computeDecay` en
+   [xp-decay.ts](../../apps/api/src/services/xp-decay.ts)).
+
+Al encenderlo se **siembran** las marcas de los perfiles existentes con su
+`updatedAt` (`seedXpActivityMarks`): sin marca el cálculo los ignora y no decaería
+nadie. Cuando alguien baja de nivel, el barrido no toca Discord: deja
+`xpSyncRequested` y el bot corre su sincronización completa (roles + adorno del
+nick). El ranking mensual **no** decae: es un corte de "quién hizo algo este mes".
+
 **Home es la raíz del sitio, no una ruta.** La web usa hash para navegar
 (`#/raids/logs`, `#/admin/tags`), pero `home` no escribe hash: la barra queda en
 `bonafide-cum.com` a secas. Un enlace viejo a `/#/home` se normaliza a la raíz al
@@ -1484,8 +1525,9 @@ Tablas:
 
 1. `guild_configs` — config por guild (canales, rol de entrada, módulos, sugerencias, XP sync, salas temporales, loro, logs)
 2. `admin_role_modules` — permisos de staff por rol de Discord (módulos del Admin que ve cada rol)
-3. `xp_configs` — config de XP (niveles, multiplicadores, colores)
-4. `xp_profiles` — XP/nivel/contadores por usuario
+3. `xp_configs` — config de XP (niveles, multiplicadores, colores, decaimiento)
+4. `xp_profiles` — XP/nivel/contadores por usuario, marcas de actividad por tipo
+   (`lastMessageAt`/`lastVoiceAt`) y el ancla del último decaimiento
 5. `audit_log_entries` — registro de auditoría
 6. `discord_sessions` / `oauth_states` — OAuth
 7. `communications` / `communication_instances` — comunicados y sus publicaciones

@@ -648,6 +648,18 @@ model XpConfig {
   roleStacking       String         @default("stack")
   levelRoles         Json           @default("[]")
   roleMultipliers    Json           @default("[]")
+  // Decaimiento por inactividad: pierde `decayLevelsPerWeek` niveles por semana
+  // de inactividad (después de `decayGraceDays`), modulado por el patrón de
+  // actividad. Ver xp-decay.ts.
+  decayEnabled       Boolean        @default(false)
+  decayGraceDays     Int            @default(7)
+  decayLevelsPerWeek Float          @default(1)
+  // Cuándo se encendió el decaimiento. Sin esto, el primer barrido descontaría
+  // todo el tiempo que la persona lleva inactiva (catch-up retroactivo) y en
+  // producción eran 53 días de golpe para los inactivos.
+  decayStartedAt     DateTime?
+  // Multiplicadores por patrón: {"both":…, "voice":…, "message":…, "none":…}
+  decayMultipliers   Json           @default("{\"both\":0.25,\"voice\":0.5,\"message\":1,\"none\":1.5}")
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
 
@@ -666,6 +678,16 @@ model XpProfile {
   // cuando la API no puede leer la lista de miembros (rate limit).
   lastKnownName      String?
   lastKnownAvatarUrl String?
+  // Última vez que ganó XP de cada tipo. El decaimiento por inactividad se
+  // apoya en estas DOS fechas: el patrón (habla pero no escribe, al revés, o
+  // las dos) decide cuánto castiga. No sirve `updatedAt` porque lo toca el
+  // guardado de nombre/avatar del leaderboard.
+  lastMessageAt DateTime?
+  lastVoiceAt   DateTime?
+  // Ancla del último decaimiento aplicado. Con esto el barrido es idempotente
+  // y no descuenta dos veces si corre dos veces el mismo día, ni pierde los
+  // días que el proceso estuvo caído.
+  lastDecayAt   DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
