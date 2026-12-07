@@ -23,19 +23,20 @@ import type {
 } from "./api";
 import { FormSwitch } from "./FormSwitch";
 import { NumberInput } from "./NumberInput";
-import { formatDate24 } from "./datetime";
 import { roleChipClass, roleChipStyle, roleColorHex, roleNameStyle } from "./roles";
 
 // Los cuatro patrones de actividad del decaimiento, en el orden en que se
-// muestran los campos.
+// muestran los campos. El rótulo dice CUÁNDO se aplica cada uno: el "último mes"
+// describe cómo venía participando la persona, no que esté activa ahora (si
+// estuviera activa no habría pasado la gracia).
 const DECAY_PATTERN_FIELDS: Array<{
   key: keyof DecayMultipliers;
   label: string;
 }> = [
-  { key: "both", label: "Multiplicador: escribió y habló" },
-  { key: "voice", label: "Multiplicador: sólo voz" },
-  { key: "message", label: "Multiplicador: sólo mensajes" },
-  { key: "none", label: "Multiplicador: nada" },
+  { key: "both", label: "Venía de voz y chat" },
+  { key: "voice", label: "Venía sólo de voz" },
+  { key: "message", label: "Venía sólo de chat" },
+  { key: "none", label: "Sin voz ni chat" },
 ];
 
 type XpSectionProps = {
@@ -96,7 +97,7 @@ function roleName(role?: GuildRole): string {
 // Traduce los multiplicadores a XP concreta, que es lo que no se entiende de la
 // configuración: "1 nivel por semana" no dice nada sin saber cuánto cuesta un
 // nivel. Se muestra sobre un nivel de referencia (30, el primer hito con rol
-// alto) y se recalcula al cambiar cualquier valor.
+// alto) y se recalcula al cambiar cualquier valor, incluida la XP base.
 function DecayPreview({ config }: { config: XpConfig }) {
   const level = 30;
   // Un nivel cuesta `base * nivel`: es la derivada de la fórmula de niveles.
@@ -107,15 +108,12 @@ function DecayPreview({ config }: { config: XpConfig }) {
 
   return (
     <p className="admin-group-note">
-      En el nivel {level} un nivel cuesta {fmt(levelCost)} XP. Sin actividad
-      pierde{" "}
-      <b>
-        {fmt(weekly(config.decayMultipliers.none))} XP por semana (
-        {(config.decayLevelsPerWeek * config.decayMultipliers.none).toFixed(2)}{" "}
-        niveles)
-      </b>
-      , sólo en voz {fmt(weekly(config.decayMultipliers.voice))} y sólo por
-      mensajes {fmt(weekly(config.decayMultipliers.message))}.
+      En el nivel {level} un nivel cuesta {fmt(levelCost)} XP. Con estos valores
+      resta por semana: <b>{fmt(weekly(config.decayMultipliers.both))}</b> si
+      venía de voz y chat, <b>{fmt(weekly(config.decayMultipliers.voice))}</b> si
+      venía sólo de voz, <b>{fmt(weekly(config.decayMultipliers.message))}</b> si
+      venía sólo de chat y{" "}
+      <b>{fmt(weekly(config.decayMultipliers.none))}</b> si no tenía ninguna.
     </p>
   );
 }
@@ -433,6 +431,10 @@ export function XpSection({
             value={config.decayLevelsPerWeek}
           />
         </div>
+        <p className="admin-group-note">
+          Pasados los días de gracia sin actividad empieza a restar. Cuánto resta
+          depende de cómo venía participando en el último mes:
+        </p>
         <div className="form-grid">
           {DECAY_PATTERN_FIELDS.map((field) => (
             <ConfigNumber
@@ -454,11 +456,6 @@ export function XpSection({
           ))}
         </div>
         <DecayPreview config={config} />
-        {config.decayEnabled && config.decayStartedAt ? (
-          <p className="admin-group-note">
-            Cuenta desde {formatDate24(config.decayStartedAt)}.
-          </p>
-        ) : null}
       </section>
 
       <section className="admin-group admin-group--sep">
