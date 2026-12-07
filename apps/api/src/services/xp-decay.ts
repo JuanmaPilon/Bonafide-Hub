@@ -77,6 +77,57 @@ export function decayPattern(input: {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+export type DecayStatus = {
+  // Días desde la última actividad registrada (mensaje o voz).
+  inactiveDays: number;
+  // Días que le quedan antes de empezar a perder XP (0 = ya está perdiendo).
+  graceLeftDays: number;
+  // Ya pasó la gracia: hoy le están descontando.
+  decaying: boolean;
+};
+
+/**
+ * Estado de inactividad de un perfil, para marcarlo en la web.
+ *
+ * Usa las mismas marcas y la misma gracia que el cálculo del decaimiento, así el
+ * icono de peligro del dashboard no puede decir algo distinto de lo que el
+ * barrido está haciendo. `null` si nunca participó o si el decaimiento está
+ * apagado: sin castigo activo no hay nada que advertir.
+ */
+export function decayStatus(input: {
+  enabled: boolean;
+  graceDays: number;
+  lastMessageAt: Date | null;
+  lastVoiceAt: Date | null;
+  now: Date;
+}): DecayStatus | null {
+  if (!input.enabled) {
+    return null;
+  }
+  const activity = [input.lastMessageAt, input.lastVoiceAt]
+    .filter((date): date is Date => Boolean(date))
+    .reduce<Date | null>(
+      (latest, date) =>
+        !latest || date.getTime() > latest.getTime() ? date : latest,
+      null,
+    );
+  if (!activity) {
+    return null;
+  }
+
+  const graceDays = Math.max(0, input.graceDays);
+  const inactiveDays = Math.floor(
+    (input.now.getTime() - activity.getTime()) / DAY_MS,
+  );
+  const graceLeftDays = Math.max(0, graceDays - inactiveDays);
+
+  return {
+    decaying: inactiveDays > graceDays,
+    graceLeftDays,
+    inactiveDays,
+  };
+}
+
 export type DecayResult = {
   // Días que se están descontando (ya sin la gracia).
   days: number;

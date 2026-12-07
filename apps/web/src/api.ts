@@ -946,6 +946,13 @@ export async function saveXpConfig(
 
 export type LeaderboardEntry = {
   avatarUrl: string | null;
+  // Estado de inactividad del decaimiento. `null` = sin advertencia (el
+  // decaimiento está apagado o la persona nunca participó).
+  decay: {
+    decaying: boolean;
+    graceLeftDays: number;
+    inactiveDays: number;
+  } | null;
   isBooster: boolean;
   level: number;
   messageCount: number;

@@ -59,6 +59,7 @@ import {
   Trophy,
   UserPlus,
   Users,
+  WarningOctagon,
   X,
 } from "@phosphor-icons/react";
 import { RaidLogsBoard } from "./RaidLogsBoard";
@@ -13865,7 +13866,7 @@ function App() {
                         <tbody>
                           {visibleLeaderboard.map((entry) => (
                             <tr
-                              className={`leaderboard-row${entry.rank <= 5 ? ` mvp-row mvp-row-${entry.rank}` : ""}${entry.isBooster ? " booster-ring booster-ring--inside" : ""}`}
+                              className={`leaderboard-row${entry.rank <= 5 ? ` mvp-row mvp-row-${entry.rank}` : ""}${entry.isBooster ? " booster-ring booster-ring--inside" : ""}${entry.decay?.decaying ? " leaderboard-row--inactive" : ""}`}
                               key={entry.userId}
                               onClick={() => openMemberProfile(entry.userId)}
                               style={
@@ -13927,6 +13928,18 @@ function App() {
                                       aria-label="Server Booster"
                                     >
                                       ◈
+                                    </span>
+                                  ) : null}
+                                  {entry.decay?.decaying ? (
+                                    <span
+                                      aria-label={`Inactivo hace ${entry.decay.inactiveDays} días`}
+                                      className="leaderboard-danger"
+                                      title={`Inactivo hace ${entry.decay.inactiveDays} días · pierde XP por inactividad`}
+                                    >
+                                      <WarningOctagon
+                                        aria-hidden="true"
+                                        weight="fill"
+                                      />
                                     </span>
                                   ) : null}
                                 </span>

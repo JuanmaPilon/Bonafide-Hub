@@ -923,6 +923,22 @@ nadie. Cuando alguien baja de nivel, el barrido no toca Discord: deja
 `xpSyncRequested` y el bot corre su sincronización completa (roles + adorno del
 nick). El ranking mensual **no** decae: es un corte de "quién hizo algo este mes".
 
+**Las filas inactivas del Dashboard se marcan en rojo.** `getLeaderboard` no
+sabe nada de actividad, así que `enrichLeaderboardWithMembers` consulta las
+marcas de los ids de la página (una consulta acotada: traerlas en el leaderboard
+las expondría tal cual en `/public/leaderboard`, que mapea a un subconjunto) y
+agrega `decay: { decaying, inactiveDays, graceLeftDays } | null` con
+`decayStatus`, la misma función de `xp-decay.ts` que usa el barrido. `null` = sin
+advertencia (decaimiento apagado o la persona nunca participó), así que el icono
+no puede decir algo distinto de lo que está haciendo el barrido.
+
+En la tabla, la fila lleva `leaderboard-row--inactive`: tinte rojo, borde
+izquierdo y halo. El halo va `inset` en cada celda porque el `tr` no acepta
+`box-shadow` de forma confiable; al estar pegadas se lee corrido. El anillo
+giratorio del booster **se apaga** en esas filas: el degradado rosa competía con
+el rojo y la advertencia dejaba de leerse (el ◈ sigue avisando que es booster).
+El tinte y sus dos intensidades son tokens (`--danger-tint`,
+`--danger-tint-hover`) porque el 12% del tema oscuro casi no se ve sobre blanco.
 **Los avisos van por tabla, no por el sync.** Cada baja de rango y cada
 expulsión deja una fila en `xp_decay_notices` (una por persona: un barrido con 12
 bajas genera 12 mensajes, no una lista) y el bot las consume cada minuto en

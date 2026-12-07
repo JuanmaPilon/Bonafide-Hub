@@ -259,10 +259,10 @@ import {
   type XpRoleRule,
   upsertXpConfig,
 } from "./services/xp-config-store.js";
+import { decayStatus } from "./services/xp-decay.js";
 import {
   addXp,
-  applyXpDecay,
-  deleteXpProfiles,
+  applyXpDecay,  deleteXpProfiles,
   getLeaderboard,
   getMonthlyLeaderboard,
   getXpProfile,
@@ -1230,12 +1230,48 @@ async function enrichLeaderboardWithMembers(
     void saveLeaderboardIdentities(guildId, identities).catch(() => undefined);
   }
 
+  // Estado de inactividad de cada fila, con las mismas marcas y la misma gracia
+  // que el barrido del decaimiento. Va en una consulta aparte y acotada a los
+  // ids de la página: traer las marcas en el leaderboard las expondría tal cual
+  // en el endpoint público.
+  const xpConfig = await getXpConfig(guildId).catch(() => null);
+  const marks =
+    xpConfig?.decayEnabled && leaderboard.length > 0
+      ? await prisma.xpProfile
+          .findMany({
+            select: {
+              lastMessageAt: true,
+              lastVoiceAt: true,
+              userId: true,
+            },
+            where: {
+              guildId,
+              userId: { in: leaderboard.map((entry) => entry.userId) },
+            },
+          })
+          .catch(() => [])
+      : [];
+  const marksByUser = new Map(marks.map((row) => [row.userId, row]));
+  const now = new Date();
+
   return leaderboard.map((entry) => {
     const info = memberInfo?.get(entry.userId);
+    const mark = marksByUser.get(entry.userId);
 
     return {
       ...entry,
       avatarUrl: info?.avatarUrl ?? entry.lastKnownAvatarUrl ?? null,
+      // `null` = sin advertencia (nunca participó o el decaimiento está apagado).
+      decay:
+        xpConfig && mark
+          ? decayStatus({
+              enabled: xpConfig.decayEnabled,
+              graceDays: xpConfig.decayGraceDays,
+              lastMessageAt: mark.lastMessageAt,
+              lastVoiceAt: mark.lastVoiceAt,
+              now,
+            })
+          : null,
       isBooster: info?.isBooster ?? false,
       nickname: info?.nickname ?? entry.lastKnownName ?? null,
       username: info?.username ?? null,

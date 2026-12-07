@@ -26,6 +26,12 @@
   --accent: #6aa8ff;
   --accent-strong: #ff7043;
   --danger: #fca5a5;
+  /* El mismo rojo en canales, para las transparencias (tinte y halo de la fila
+     de inactivo del dashboard) y sus dos intensidades, que el tema claro sube
+     porque el 10% sobre blanco casi no se ve. */
+  --danger-rgb: 229, 72, 77;
+  --danger-tint: rgba(229, 72, 77, 0.12);
+  --danger-tint-hover: rgba(229, 72, 77, 0.2);
   /* Color del tilde del checkbox: el acento del tema oscuro es claro, así que
      el tilde va oscuro para que se lea. En el tema claro se invierte. */
   --checkbox-mark: #0b1020;
@@ -924,6 +930,57 @@ a:hover {
 
 .leaderboard-table tr.leaderboard-row:not(.mvp-row):hover td:last-child {
   border-radius: 0 10px 10px 0;
+}
+
+/* Inactivo con decaimiento encendido: la fila se tiñe de rojo y lleva el halo
+   por dentro de las celdas. El `tr` no acepta `box-shadow` de forma confiable
+   entre navegadores, así que el brillo va `inset` en cada celda: al estar
+   pegadas se lee como un halo corrido a lo largo de la fila.
+
+   Gana sobre el anillo del booster a propósito: la advertencia de que está
+   perdiendo XP importa más que el adorno de Nitro, y con el degradado encima
+   no se veía. */
+.leaderboard-table tr.leaderboard-row--inactive td,
+.leaderboard-table tr.leaderboard-row--inactive.booster-ring td {
+  background: var(--danger-tint);
+  box-shadow: inset 0 0 16px rgba(var(--danger-rgb), 0.28);
+}
+
+.leaderboard-table tr.leaderboard-row--inactive td:first-child {
+  border-left: 2px solid var(--danger);
+  border-radius: 10px 0 0 10px;
+}
+
+.leaderboard-table tr.leaderboard-row--inactive td:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+/* Tipo de la fila: el ícono de peligro, con el rojo del tema. */
+td .leaderboard-danger {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  color: var(--danger);
+  filter: drop-shadow(0 0 5px rgba(var(--danger-rgb), 0.6));
+}
+
+td .leaderboard-danger svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* El anillo giratorio del booster se apaga en una fila inactiva: el degradado
+   rosa pelea con el rojo y la advertencia dejaba de leerse. El ◈ al lado del
+   nombre sigue avisando que es booster. */
+.leaderboard-table tr.leaderboard-row--inactive.booster-ring::after {
+  display: none;
+}
+
+/* Los hovers rojos van después de los genéricos para ganarles. */
+.leaderboard-table tr.leaderboard-row--inactive:hover td,
+.leaderboard-table tr.leaderboard-row--inactive:not(.mvp-row):hover td,
+.leaderboard-table tr.leaderboard-row--inactive.mvp-row:hover td {
+  background: var(--danger-tint-hover);
 }
 
 .user-mention {
@@ -10569,6 +10626,11 @@ select.list-order {
   --accent: #1d4ec4;
   --accent-strong: #b84712;
   --danger: #a8261c;
+  /* En claro el rojo va más saturado y el tinte sube: el halo al 20% sobre
+     blanco se pierde. */
+  --danger-rgb: 190, 42, 32;
+  --danger-tint: rgba(190, 42, 32, 0.15);
+  --danger-tint-hover: rgba(190, 42, 32, 0.24);
   /* Sobre el azul oscuro del tema claro, el tilde va blanco. */
   --checkbox-mark: #ffffff;
   /* Bordes en el tema claro: los mismos cuatro niveles que el oscuro, pero
