@@ -22,6 +22,7 @@ import type {
   XpRoleRule,
 } from "./api";
 import { FormSwitch } from "./FormSwitch";
+import { NumberInput } from "./NumberInput";
 import { formatDate24 } from "./datetime";
 import { roleChipClass, roleChipStyle, roleColorHex, roleNameStyle } from "./roles";
 
@@ -68,14 +69,10 @@ function ConfigNumber({
   return (
     <label>
       <span>{label}</span>
-      <input
-        min={clampMin ?? 1}
-        onChange={(event) => {
-          const next = Number(event.target.value) || 0;
-          onChange(clampMin === undefined ? next : Math.max(clampMin, next));
-        }}
+      <NumberInput
+        clampMin={clampMin}
+        onChange={onChange}
         step={step}
-        type="number"
         value={value}
       />
     </label>
@@ -94,6 +91,33 @@ function Field({ children, label }: { children: ReactNode; label: string }) {
 
 function roleName(role?: GuildRole): string {
   return role?.name ?? "Nombre";
+}
+
+// Traduce los multiplicadores a XP concreta, que es lo que no se entiende de la
+// configuración: "1 nivel por semana" no dice nada sin saber cuánto cuesta un
+// nivel. Se muestra sobre un nivel de referencia (30, el primer hito con rol
+// alto) y se recalcula al cambiar cualquier valor.
+function DecayPreview({ config }: { config: XpConfig }) {
+  const level = 30;
+  // Un nivel cuesta `base * nivel`: es la derivada de la fórmula de niveles.
+  const levelCost = config.levelBaseXp * level;
+  const weekly = (multiplier: number): number =>
+    Math.round(config.decayLevelsPerWeek * levelCost * multiplier);
+  const fmt = (value: number): string => value.toLocaleString("es-AR");
+
+  return (
+    <p className="admin-group-note">
+      En el nivel {level} un nivel cuesta {fmt(levelCost)} XP. Sin actividad
+      pierde{" "}
+      <b>
+        {fmt(weekly(config.decayMultipliers.none))} XP por semana (
+        {(config.decayLevelsPerWeek * config.decayMultipliers.none).toFixed(2)}{" "}
+        niveles)
+      </b>
+      , sólo en voz {fmt(weekly(config.decayMultipliers.voice))} y sólo por
+      mensajes {fmt(weekly(config.decayMultipliers.message))}.
+    </p>
+  );
 }
 
 // Editor del módulo de XP: los números de configuración, los roles por nivel
@@ -378,15 +402,12 @@ export function XpSection({
         </div>
       </section>
 
-      <section className="admin-group admin-group--sep">
+      <section className="admin-group admin-group--sep xp-decay">
         <span className="admin-group-head">
           <TrendDown weight="fill" aria-hidden="true" />
           Decaimiento por inactividad
         </span>
-        <p className="admin-group-note">
-          Pierde una fracción de su nivel por semana sin actividad, después de la
-          gracia. La voz protege más que los mensajes.
-        </p>        <FormSwitch
+        <FormSwitch
           checked={config.decayEnabled}
           label="Activar decaimiento"
           onChange={(decayEnabled) =>
@@ -432,6 +453,7 @@ export function XpSection({
             />
           ))}
         </div>
+        <DecayPreview config={config} />
         {config.decayEnabled && config.decayStartedAt ? (
           <p className="admin-group-note">
             Cuenta desde {formatDate24(config.decayStartedAt)}.
@@ -692,12 +714,9 @@ export function XpSection({
 
                 <div className="form-grid">
                   <Field label="Nivel">
-                    <input
-                      min="0"
-                      onChange={(event) =>
-                        changeLevel(editing.level, Number(event.target.value))
-                      }
-                      type="number"
+                    <NumberInput
+                      clampMin={0}
+                      onChange={(level) => changeLevel(editing.level, level)}
                       value={editing.level}
                     />
                   </Field>
@@ -939,18 +958,14 @@ export function XpSection({
                     </select>
                   </Field>
                   <Field label="Multiplicador (x)">
-                    <input
-                      min="1"
-                      onChange={(event) =>
+                    <NumberInput
+                      clampMin={1}
+                      onChange={(multiplier) =>
                         patchMultiplier(editingMultiplierEntry.roleId, {
-                          multiplier: Math.max(
-                            1,
-                            Number(event.target.value) || 1,
-                          ),
+                          multiplier,
                         })
                       }
-                      step="0.5"
-                      type="number"
+                      step={0.5}
                       value={editingMultiplierEntry.multiplier}
                     />
                   </Field>

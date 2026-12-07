@@ -1578,6 +1578,21 @@ a:hover {
   line-height: 1.45;
 }
 
+/* El decaimiento RESTA, así que no puede verse como otra fila de "cómo se gana
+   XP": va en su propia caja, con el switch arriba como encabezado del bloque y
+   una barra al costado que lo separa de las secciones de arriba. */
+.xp-decay {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--danger);
+  background: var(--panel);
+}
+
+.xp-decay .admin-group-head {
+  color: var(--text);
+}
+
 .admin-list {
   display: grid;
   gap: 6px;

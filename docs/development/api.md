@@ -658,6 +658,14 @@ distinta de la otra (el editor de XP fue el primero en usarlo):
   `opacity` en `:disabled`: los interruptores son un input invisible con
   `opacity: 0` y esa regla pesa más, así que el overlay asomaba encima del
   switch.
+- **Input numérico: `NumberInput`, nunca `type="number"` con `value={number}`.**
+  Un input controlado con el número tal cual no deja borrar: al quedar vacío el
+  valor es `""`, `Number("")` da 0 y el padre vuelve a escribir 0, así que el
+  cursor queda pegado a un cero ("0" → "025"). `NumberInput` guarda el texto en
+  un estado local mientras el campo tiene foco y avisa el número sin pisar lo que
+  se está escribiendo; al salir normaliza (vacío vuelve al valor anterior, salvo
+  que el que lo usa pase `onEmpty` y decida otra cosa, como volver al default) y
+  selecciona el contenido al entrar para que el primer tipeo reemplace.
 - `role-multiselect` — multi-select de roles (roles vetados, rol cárcel). Usa el
   **mismo patrón que `EmojiSelect`**: el disparador es un `<button>` con la clase
   `.select` (mide igual que un select: 47 px, radio 14, padding 11/12 y el mismo

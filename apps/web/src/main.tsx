@@ -63,6 +63,7 @@ import {
 } from "@phosphor-icons/react";
 import { RaidLogsBoard } from "./RaidLogsBoard";
 import { FormSwitch } from "./FormSwitch";
+import { NumberInput } from "./NumberInput";
 import {
   roleChipClass,
   roleChipStyle,
@@ -8827,14 +8828,11 @@ function AdminNumberField({
   return (
     <label>
       <span>{label}</span>
-      <input
-        max={max}
-        min={min}
-        onChange={(event) => {
-          const raw = event.target.value;
-          onChange(raw === "" ? undefined : Number(raw));
-        }}
-        type="number"
+      <NumberInput
+        clampMax={max}
+        clampMin={min}
+        onChange={(next) => onChange(next)}
+        onEmpty={() => onChange(undefined)}
         value={value}
       />
     </label>
