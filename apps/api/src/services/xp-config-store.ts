@@ -37,6 +37,8 @@ export type XpConfig = {
   decayGraceDays: number;
   decayLevelsPerWeek: number;
   decayMultipliers: DecayMultipliers;
+  // Expulsar del servidor a quien se queda sin XP. Apagado por defecto.
+  decayExpelEnabled: boolean;
   // Se escribe sola al encender el decaimiento: es el piso del primer descuento.
   decayStartedAt: string | null;
   guildId: string;
@@ -55,6 +57,7 @@ const DEFAULT_CONFIG: Omit<XpConfig, "guildId"> = {
   decayGraceDays: 7,
   decayLevelsPerWeek: 1,
   decayMultipliers: DEFAULT_DECAY_MULTIPLIERS,
+  decayExpelEnabled: false,
   decayStartedAt: null,
   levelBaseXp: 100,
   levelRoles: [],
@@ -71,6 +74,7 @@ type XpConfigRecord = {
   decayGraceDays: number;
   decayLevelsPerWeek: number;
   decayMultipliers: unknown;
+  decayExpelEnabled: boolean;
   decayStartedAt: Date | null;
   guildId: string;
   levelBaseXp: number;
@@ -144,6 +148,8 @@ function toXpConfig(record: XpConfigRecord | null): XpConfig {
     decayMultipliers: normalizeDecayMultipliers(
       record?.decayMultipliers ?? DEFAULT_CONFIG.decayMultipliers,
     ),
+    decayExpelEnabled:
+      record?.decayExpelEnabled ?? DEFAULT_CONFIG.decayExpelEnabled,
     decayStartedAt: record?.decayStartedAt?.toISOString() ?? null,
     guildId: record?.guildId ?? "",
     levelBaseXp: record?.levelBaseXp ?? DEFAULT_CONFIG.levelBaseXp,
@@ -213,6 +219,7 @@ export async function upsertXpConfig(input: {
   decayGraceDays?: number;
   decayLevelsPerWeek?: number;
   decayMultipliers?: DecayMultipliers;
+  decayExpelEnabled?: boolean;
   levelBaseXp?: number;
   levelRoles?: XpRoleRule[];
   maxLevel?: number;
@@ -238,6 +245,7 @@ export async function upsertXpConfig(input: {
     decayMultipliers: input.decayMultipliers
       ? normalizeDecayMultipliers(input.decayMultipliers)
       : current.decayMultipliers,
+    decayExpelEnabled: input.decayExpelEnabled ?? current.decayExpelEnabled,
     decayStartedAt,
     levelBaseXp: input.levelBaseXp ?? current.levelBaseXp,
     levelRoles: input.levelRoles
@@ -260,6 +268,7 @@ export async function upsertXpConfig(input: {
       decayGraceDays: next.decayGraceDays,
       decayLevelsPerWeek: next.decayLevelsPerWeek,
       decayMultipliers: next.decayMultipliers,
+      decayExpelEnabled: next.decayExpelEnabled,
       decayStartedAt: next.decayStartedAt
         ? new Date(next.decayStartedAt)
         : null,

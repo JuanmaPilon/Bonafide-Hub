@@ -529,11 +529,27 @@ export async function seedXpActivityMarks(guildId: string): Promise<number> {
   return Number(result);
 }
 
-export type DecaySummary = {  // Perfiles a los que se les descontó algo.
+export type DecaySummary = {
+  // Perfiles a los que se les descontó algo.
   decayed: number;
   // Perfiles que bajaron de nivel (el bot tiene que re-aplicar roles).
   levelDown: number;
+  // Avisos nuevos (bajas de rango y expulsiones) para que el bot los publique.
+  notices: number;
 };
+
+/**
+ * Rangos por nivel de la config, ordenados de mayor a menor, para saber qué
+ * hito se pierde al bajar. Sólo cuenta los que tienen rol asignado.
+ */
+function rankMilestones(xpConfig: {
+  levelRoles: Array<{ level: number; roleId: string }>;
+}): number[] {
+  return xpConfig.levelRoles
+    .filter((rule) => rule.roleId)
+    .map((rule) => rule.level)
+    .sort((left, right) => right - left);
+}
 
 /**
  * Aplica el decaimiento por inactividad de una guild.
@@ -550,10 +566,14 @@ export async function applyXpDecay(
   now = new Date(),
 ): Promise<DecaySummary> {
   const xpConfig = await getXpConfig(guildId);
-  const summary: DecaySummary = { decayed: 0, levelDown: 0 };
+  const summary: DecaySummary = { decayed: 0, levelDown: 0, notices: 0 };
   if (!xpConfig.decayEnabled) {
     return summary;
   }
+
+  const milestones = rankMilestones(xpConfig);
+  const rankAtOrBelow = (level: number): number | null =>
+    milestones.find((entry) => entry <= level) ?? null;
 
   const profiles = await prisma.xpProfile.findMany({
     select: {
@@ -588,6 +608,30 @@ export async function applyXpDecay(
       continue;
     }
 
+    // Se quedó sin nada que descontar: si la expulsión está pedida, el aviso va
+    // una sola vez (la fila pendiente evita repetirlo en cada barrido).
+    if (decay.amount === 0 && profile.xp <= 0) {
+      if (xpConfig.decayExpelEnabled) {
+        const pending = await prisma.xpDecayNotice.findFirst({
+          select: { id: true },
+          where: { guildId, kind: "expel", sentAt: null, userId: profile.userId },
+        });
+        if (!pending) {
+          await prisma.xpDecayNotice.create({
+            data: {
+              fromLevel: profile.level,
+              guildId,
+              kind: "expel",
+              toLevel: profile.level,
+              userId: profile.userId,
+            },
+          });
+          summary.notices += 1;
+        }
+      }
+      continue;
+    }
+
     const nextXp = Math.max(0, profile.xp - decay.amount);
     if (nextXp === profile.xp) {
       continue;
@@ -602,8 +646,78 @@ export async function applyXpDecay(
     summary.decayed += 1;
     if (nextLevel < profile.level) {
       summary.levelDown += 1;
+
+      // Sólo se avisa cuando cambia el RANGO (el hito con rol), no en cada
+      // nivel: los hitos están cada 15-20 niveles y avisar cada nivel sería
+      // ruido.
+      const rankBefore = rankAtOrBelow(profile.level);
+      const rankAfter = rankAtOrBelow(nextLevel);
+      if (rankBefore !== null && rankBefore !== rankAfter) {
+        await prisma.xpDecayNotice.create({
+          data: {
+            fromLevel: profile.level,
+            fromRankLevel: rankBefore,
+            guildId,
+            kind: "demote",
+            toLevel: nextLevel,
+            toRankLevel: rankAfter,
+            userId: profile.userId,
+          },
+        });
+        summary.notices += 1;
+      }
     }
   }
 
   return summary;
+}
+
+/**
+ * Avisos del decaimiento que el bot todavía no publicó. Es lo que el canal de
+ * Karpindomo anuncia: una fila por persona, así un barrido con varias bajas
+ * genera varios mensajes.
+ */
+export async function listPendingDecayNotices(
+  guildId: string,
+  limit = 25,
+): Promise<
+  Array<{
+    fromLevel: number;
+    fromRankLevel: number | null;
+    id: string;
+    kind: "demote" | "expel";
+    toLevel: number;
+    toRankLevel: number | null;
+    userId: string;
+  }>
+> {
+  const rows = await prisma.xpDecayNotice.findMany({
+    orderBy: { createdAt: "asc" },
+    take: Math.min(100, Math.max(1, limit)),
+    where: { guildId, sentAt: null },
+  });
+  return rows.map((row) => ({
+    fromLevel: row.fromLevel,
+    fromRankLevel: row.fromRankLevel,
+    id: row.id,
+    kind: row.kind === "expel" ? "expel" : "demote",
+    toLevel: row.toLevel,
+    toRankLevel: row.toRankLevel,
+    userId: row.userId,
+  }));
+}
+
+/** El bot confirma qué avisos ya publicó (o descartó). */
+export async function markDecayNoticesSent(
+  guildId: string,
+  ids: string[],
+): Promise<number> {
+  if (ids.length === 0) {
+    return 0;
+  }
+  const result = await prisma.xpDecayNotice.updateMany({
+    data: { sentAt: new Date() },
+    where: { guildId, id: { in: ids }, sentAt: null },
+  });
+  return result.count;
 }

@@ -658,6 +658,9 @@ model XpConfig {
   // todo el tiempo que la persona lleva inactiva (catch-up retroactivo) y en
   // producción eran 53 días de golpe para los inactivos.
   decayStartedAt     DateTime?
+  // Expulsar del servidor a quien se queda sin XP por el decaimiento. Apagado
+  // por defecto: es irreversible y lo pide el staff a propósito.
+  decayExpelEnabled  Boolean        @default(false)
   // Multiplicadores por patrón: {"both":…, "voice":…, "message":…, "none":…}
   decayMultipliers   Json           @default("{\"both\":0.25,\"voice\":0.5,\"message\":1,\"none\":1.5}")
   createdAt          DateTime       @default(now())
@@ -693,6 +696,32 @@ model XpProfile {
 
   @@id([guildId, userId])
   @@map("xp_profiles")
+}
+
+// Avisos del decaimiento que el bot tiene que publicar en el canal de
+// Karpindomo: una fila por persona afectada, para que un barrido con 12 bajas
+// genere 12 mensajes y no uno solo con una lista.
+//
+// El API no habla con Discord, así que deja la fila y el bot la consume (y la
+// marca con `sentAt` para no repetirla).
+model XpDecayNotice {
+  id         String    @id @default(cuid())
+  guildId    String
+  userId     String
+  // "demote" = bajó de nivel y con eso de un rango; "expel" = se quedó sin XP
+  // y hay que sacarlo del servidor.
+  kind       String
+  fromLevel  Int
+  toLevel    Int
+  // Rango que pierde y rango al que cae (nivel del hito, no id de rol: el bot
+  // resuelve el nombre con la config que ya tiene).
+  fromRankLevel Int?
+  toRankLevel   Int?
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+
+  @@index([guildId, sentAt])
+  @@map("xp_decay_notices")
 }
 
 // Actividad de XP por mes calendario (`YYYY-MM`, en UTC). `xp_profiles` guarda

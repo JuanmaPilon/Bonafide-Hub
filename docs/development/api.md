@@ -923,6 +923,25 @@ nadie. Cuando alguien baja de nivel, el barrido no toca Discord: deja
 `xpSyncRequested` y el bot corre su sincronización completa (roles + adorno del
 nick). El ranking mensual **no** decae: es un corte de "quién hizo algo este mes".
 
+**Los avisos van por tabla, no por el sync.** Cada baja de rango y cada
+expulsión deja una fila en `xp_decay_notices` (una por persona: un barrido con 12
+bajas genera 12 mensajes, no una lista) y el bot las consume cada minuto en
+`GET/POST /internal/guilds/:g/xp/decay-notices`. No se anuncian desde
+`syncGuildRoles` porque ese sync es idempotente y corre por otros motivos
+(cambiar la config, un pedido del panel): anunciaría pérdidas que no pasaron.
+Sólo se avisa cuando cambia el **rango** (el hito con rol), no en cada nivel:
+los hitos están cada 15-20 niveles y avisar cada nivel sería ruido.
+
+**Expulsión al quedarse sin XP** (`decayExpelEnabled`, apagado por defecto). La
+XP nunca baja de 0, así que el barrido detecta el caso por `amount === 0` con
+`days > 0` (el tramo corresponde pero no queda nada que sacar) y deja un aviso
+`expel`. El bot expulsa y lo anuncia en el canal de Karpindomo. Nunca expulsa al
+owner, a un bot ni a alguien con permisos de staff (`Administrator`, `BanMembers`,
+`KickMembers`, `ManageGuild`, `ManageRoles`): alguien con permisos puede no haber
+escrito nunca y el sistema no tiene por qué decidirlo. Un miembro sin marcas de
+actividad (nunca participó) tampoco entra: `computeDecay` devuelve `null` para
+quien no tiene `lastMessageAt` ni `lastVoiceAt`.
+
 **Home es la raíz del sitio, no una ruta.** La web usa hash para navegar
 (`#/raids/logs`, `#/admin/tags`), pero `home` no escribe hash: la barra queda en
 `bonafide-cum.com` a secas. Un enlace viejo a `/#/home` se normaliza a la raíz al

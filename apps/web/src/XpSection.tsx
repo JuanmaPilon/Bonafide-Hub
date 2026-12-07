@@ -412,50 +412,63 @@ export function XpSection({
             patch((current) => ({ ...current, decayEnabled }))
           }
         />
-        <div className="form-grid">
-          <ConfigNumber
-            clampMin={0}
-            label="Días de gracia"
-            onChange={(decayGraceDays) =>
-              patch((current) => ({ ...current, decayGraceDays }))
-            }
-            value={config.decayGraceDays}
-          />
-          <ConfigNumber
-            clampMin={0}
-            label="Niveles que pierde por semana"
-            onChange={(decayLevelsPerWeek) =>
-              patch((current) => ({ ...current, decayLevelsPerWeek }))
-            }
-            step={0.05}
-            value={config.decayLevelsPerWeek}
-          />
-        </div>
-        <p className="admin-group-note">
-          Pasados los días de gracia sin actividad empieza a restar. Cuánto resta
-          depende de cómo venía participando en el último mes:
-        </p>
-        <div className="form-grid">
-          {DECAY_PATTERN_FIELDS.map((field) => (
-            <ConfigNumber
-              clampMin={0}
-              key={field.key}
-              label={field.label}
-              onChange={(value) =>
-                patch((current) => ({
-                  ...current,
-                  decayMultipliers: {
-                    ...current.decayMultipliers,
-                    [field.key]: value,
-                  },
-                }))
+        {/* Apagado, el resto del bloque no existe: son ajustes que no hacen
+            nada mientras el interruptor está en off. */}
+        {config.decayEnabled ? (
+          <>
+            <div className="form-grid">
+              <ConfigNumber
+                clampMin={0}
+                label="Días de gracia"
+                onChange={(decayGraceDays) =>
+                  patch((current) => ({ ...current, decayGraceDays }))
+                }
+                value={config.decayGraceDays}
+              />
+              <ConfigNumber
+                clampMin={0}
+                label="Niveles que pierde por semana"
+                onChange={(decayLevelsPerWeek) =>
+                  patch((current) => ({ ...current, decayLevelsPerWeek }))
+                }
+                step={0.05}
+                value={config.decayLevelsPerWeek}
+              />
+            </div>
+            <p className="admin-group-note">
+              Pasados los días de gracia sin actividad empieza a restar. Cuánto
+              resta depende de cómo venía participando en el último mes:
+            </p>
+            <div className="form-grid">
+              {DECAY_PATTERN_FIELDS.map((field) => (
+                <ConfigNumber
+                  clampMin={0}
+                  key={field.key}
+                  label={field.label}
+                  onChange={(value) =>
+                    patch((current) => ({
+                      ...current,
+                      decayMultipliers: {
+                        ...current.decayMultipliers,
+                        [field.key]: value,
+                      },
+                    }))
+                  }
+                  step={0.05}
+                  value={config.decayMultipliers[field.key]}
+                />
+              ))}
+            </div>
+            <DecayPreview config={config} />
+            <FormSwitch
+              checked={config.decayExpelEnabled}
+              label="Expulsar del servidor al quedarse sin XP"
+              onChange={(decayExpelEnabled) =>
+                patch((current) => ({ ...current, decayExpelEnabled }))
               }
-              step={0.05}
-              value={config.decayMultipliers[field.key]}
             />
-          ))}
-        </div>
-        <DecayPreview config={config} />
+          </>
+        ) : null}
       </section>
 
       <section className="admin-group admin-group--sep">

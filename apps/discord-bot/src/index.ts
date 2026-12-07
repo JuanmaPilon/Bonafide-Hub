@@ -88,11 +88,14 @@ import type { VoiceBasedChannel } from "discord.js";
 import {
   addRemoteXp,
   computeXpMultiplier,
+  fetchDecayNotices,
   fetchRemoteXpConfig,
   fetchRemoteXpProfiles,
   getErrorMessage,
   isRemoteStoreEnabled,
+  markDecayNoticesSent,
   setRemoteXpLevel,
+  type DecayNotice,
   type XpConfig,
   type XpRoleRule,
 } from "./services/xp-service.js";
@@ -704,6 +707,52 @@ function buildLevelUpMessage(memberId: string, level: number): string {
   return next.template
     .replace("{memberId}", memberId)
     .replace("{level}", String(level));
+}
+
+// Mismo tono que los ascensos, pero para cuando el decaimiento le saca el
+// rango. El motivo va explícito: sin eso, la pérdida se lee como un bug.
+const LEVEL_DOWN_TEMPLATES = [
+  "🫖 **Karpindomo deja constancia.**\n<@{memberId}> bajó del rango {fromLevel} al {toLevel}.\nLa inactividad pesa, Senior.",
+  "📉 **El registro no perdona.**\n<@{memberId}> perdió el rango {fromLevel} y queda en {toLevel}.\nKarpindomo guarda el mantel de la mesa que se dejó.",
+  "🍂 **Se apagó una vela.**\n<@{memberId}> baja de {fromLevel} a {toLevel}.\nEl salón queda un poco menos iluminado.",
+  "🛎️ **Aviso del mayordomo.**\n<@{memberId}> ya no tiene el rango {fromLevel}: quedó en {toLevel}.\nKarpindomo pregunta si vuelve pronto.",
+  "🧹 **Karpindomo barrió el rango.**\n<@{memberId}> pasa de {fromLevel} a {toLevel}.\nNo fue personal, fue inactividad.",
+  "📜 **Acta de descenso.**\n<@{memberId}> cae del rango {fromLevel} al {toLevel}.\nFirmado por el D.E.R.E.K., con resignación.",
+  "⏳ **El tiempo cobra.**\n<@{memberId}> bajó de {fromLevel} a {toLevel}.\nKarpindomo anota la ausencia en el libro.",
+  "🪑 **Se corrió la silla.**\n<@{memberId}> deja el rango {fromLevel} y se queda en {toLevel}.\nEl lugar sigue reservado por si vuelve.",
+  "🎩 **El D.E.R.E.K. informa.**\n<@{memberId}> perdió el rango {fromLevel}: ahora es {toLevel}.\nSin rencores, pero con registro.",
+  "☕ **La taza se enfrió.**\n<@{memberId}> baja de {fromLevel} a {toLevel}.\nKarpindomo sirve otra por si aparece.",
+  "🔔 **Campanada en bajada.**\n<@{memberId}> descendió de {fromLevel} a {toLevel}.\nEl mayordomo no disfruta esta parte.",
+  "🕯️ **Menos brillo en el salón.**\n<@{memberId}> pasa del rango {fromLevel} al {toLevel}.\nLas velas se cuentan solas.",
+] as const;
+
+let lastLevelDownTemplateIndex: number | undefined;
+
+function buildLevelDownMessage(
+  memberId: string,
+  fromLevel: number,
+  toLevel: number,
+): string {
+  const next = pickRandomTemplateAvoidingLast(
+    LEVEL_DOWN_TEMPLATES,
+    lastLevelDownTemplateIndex,
+  );
+  lastLevelDownTemplateIndex = next.index;
+  return next.template
+    .replace("{memberId}", memberId)
+    .replace("{fromLevel}", String(fromLevel))
+    .replace("{toLevel}", String(toLevel));
+}
+
+const LEVEL_EXPEL_TEMPLATES = [
+  "🚪 **Karpindomo cerró la puerta.**\n<@{memberId}> se quedó sin XP y tuvo que irse.\nEl mayordomo deja la luz del porche encendida.",
+  "🧳 **Maleta preparada.**\n<@{memberId}> llegó a cero y el decaimiento lo despidió.\nKarpindomo no cobra propina por la salida.",
+  "🍂 **Se terminó el té.**\n<@{memberId}> se quedó sin XP y salió del servidor.\nLa taza queda lavada y guardada.",
+  "📜 **Acta de salida.**\n<@{memberId}> fue retirado por inactividad: llegó a 0 XP.\nFirmado por el D.E.R.E.K., sin tachaduras.",
+] as const;
+
+function buildExpelMessage(memberId: string): string {
+  return pickRandom(LEVEL_EXPEL_TEMPLATES).replace("{memberId}", memberId);
 }
 
 async function announceLevelUp(input: {
@@ -1370,8 +1419,135 @@ async function syncGuildRoles(guildId: string): Promise<void> {
   }
 }
 
-function startXpSyncChecker(): void {
-  if (xpSyncPollTimer) {
+// Avisos del decaimiento: el API deja una fila por persona que bajó de rango o
+// que se quedó sin XP, y acá se publican en el canal de Karpindomo. Va aparte
+// del sync de roles porque el sync es idempotente y corre por otros motivos: si
+// anunciara desde ahí, una simple re-sincronización avisaría pérdidas que no
+// pasaron.
+const DECAY_NOTICE_POLL_INTERVAL_MS = 60_000;
+let decayNoticeTimer: NodeJS.Timeout | null = null;
+let decayNoticeRunning = false;
+
+async function processDecayNotices(): Promise<void> {
+  if (decayNoticeRunning) {
+    return;
+  }
+  decayNoticeRunning = true;
+  try {
+    for (const guild of client.guilds.cache.values()) {
+      let notices: DecayNotice[];
+      try {
+        notices = await fetchDecayNotices(guild.id);
+      } catch (error: unknown) {
+        console.warn(
+          `[discord-bot] No se pudieron leer los avisos de decaimiento de ${guild.id}: ${getErrorMessage(error)}`,
+        );
+        continue;
+      }
+      if (notices.length === 0) {
+        continue;
+      }
+
+      const guildConfig = await getGuildConfig(guild.id);
+      const channelId = guildConfig.memberLogChannelId;
+      const channel = channelId
+        ? await guild.channels.fetch(channelId).catch(() => null)
+        : null;
+      // Sin canal, los avisos quedan pendientes: el kick igual se hace, porque
+      // depende de la XP y no de poder anunciarlo.
+      const sendable = isSendableTextChannelLike(channel) ? channel : null;
+
+      const me = await guild.members.fetchMe().catch(() => null);
+      const canKick = Boolean(
+        me?.permissions.has(PermissionFlagsBits.KickMembers),
+      );
+      // El staff nunca se expulsa por inactividad: alguien con permisos puede
+      // no haber escrito nunca y el sistema no tiene por qué decidirlo.
+      const staffFlags =
+        PermissionFlagsBits.Administrator |
+        PermissionFlagsBits.BanMembers |
+        PermissionFlagsBits.KickMembers |
+        PermissionFlagsBits.ManageGuild |
+        PermissionFlagsBits.ManageRoles;
+
+      const handled: string[] = [];
+      for (const notice of notices) {
+        try {
+          if (notice.kind === "expel") {
+            const member = await guild.members
+              .fetch(notice.userId)
+              .catch(() => null);
+            const isProtected =
+              !member ||
+              member.user.bot ||
+              guild.ownerId === notice.userId ||
+              member.permissions.has(staffFlags);
+            if (member && !isProtected && canKick) {
+              await member.kick("XP en 0 por inactividad").catch((error) => {
+                console.warn(
+                  `[discord-bot] No se pudo expulsar a ${notice.userId} en ${guild.id}: ${getErrorMessage(error)}`,
+                );
+              });
+              console.log(
+                `[discord-bot] ${notice.userId} expulsado de ${guild.id} por quedarse sin XP.`,
+              );
+            } else if (isProtected) {
+              console.log(
+                `[discord-bot] ${notice.userId} no se expulsa (staff, owner, bot o ya no está).`,
+              );
+            }
+            if (sendable) {
+              await sendable
+                .send(buildExpelMessage(notice.userId))
+                .catch(() => null);
+            }
+          } else {
+            if (sendable && notice.fromRankLevel !== null) {
+              await sendable
+                .send(
+                  buildLevelDownMessage(
+                    notice.userId,
+                    notice.fromRankLevel,
+                    notice.toRankLevel ?? 0,
+                  ),
+                )
+                .catch(() => null);
+            }
+          }
+          handled.push(notice.id);
+        } catch (error: unknown) {
+          // Se marca igual: un aviso que falla siempre no puede quedar en bucle.
+          console.warn(
+            `[discord-bot] Aviso de decaimiento ${notice.id} falló: ${getErrorMessage(error)}`,
+          );
+          handled.push(notice.id);
+        }
+      }
+
+      if (handled.length > 0) {
+        await markDecayNoticesSent(guild.id, handled).catch(() => undefined);
+      }
+    }
+  } catch (error: unknown) {
+    console.warn(
+      `[discord-bot] Falló el procesamiento de avisos de decaimiento: ${getErrorMessage(error)}`,
+    );
+  } finally {
+    decayNoticeRunning = false;
+  }
+}
+
+function startDecayNoticeChecker(): void {
+  if (decayNoticeTimer) {
+    return;
+  }
+  decayNoticeTimer = setInterval(
+    () => void processDecayNotices(),
+    DECAY_NOTICE_POLL_INTERVAL_MS,
+  );
+}
+
+function startXpSyncChecker(): void {  if (xpSyncPollTimer) {
     return;
   }
 
@@ -1401,6 +1577,7 @@ client.once(Events.ClientReady, (readyClient) => {
   startReminderScheduler();
   startVoiceXpTracker();
   startXpSyncChecker();
+  startDecayNoticeChecker();
   startDailyMessagesProcessor(readyClient);
   startBirthdayProcessor(readyClient);
   startEventControlScheduler(readyClient);

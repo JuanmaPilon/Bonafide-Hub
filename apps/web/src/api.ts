@@ -450,6 +450,8 @@ export type DecayMultipliers = {
 export type XpConfig = {
   cooldownSeconds: number;
   decayEnabled: boolean;
+  // Expulsar del servidor a quien se queda sin XP por el decaimiento.
+  decayExpelEnabled: boolean;
   decayGraceDays: number;
   decayLevelsPerWeek: number;
   decayMultipliers: DecayMultipliers;

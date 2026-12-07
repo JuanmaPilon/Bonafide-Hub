@@ -284,3 +284,73 @@ export async function fetchRemoteXpProfiles(guildId: string): Promise<
 }
 
 export { getErrorMessage, isRemoteStoreEnabled };
+
+export type DecayNotice = {
+  fromLevel: number;
+  fromRankLevel: number | null;
+  id: string;
+  kind: "demote" | "expel";
+  toLevel: number;
+  toRankLevel: number | null;
+  userId: string;
+};
+
+// Avisos del decaimiento que el API dejó pendientes: bajas de rango y
+// expulsiones. El bot los publica y después los marca como enviados.
+export async function fetchDecayNotices(
+  guildId: string,
+): Promise<DecayNotice[]> {
+  if (!remoteApiBaseUrl || !remoteApiToken) {
+    throw new Error("Remote bot xp store is not configured");
+  }
+
+  const controller = createTimeoutController(remoteTimeoutMs);
+  const response = await fetch(
+    `${remoteApiBaseUrl}/internal/guilds/${encodeURIComponent(guildId)}/xp/decay-notices`,
+    {
+      headers: { "x-bot-token": remoteApiToken },
+      method: "GET",
+      signal: controller.signal,
+    },
+  );
+
+  if (!response.ok) {
+    const details = await response.text().catch(() => "unknown");
+    throw new Error(
+      `Remote decay notices fetch failed (${response.status}): ${details}`,
+    );
+  }
+
+  const payload = (await response.json()) as { notices?: DecayNotice[] };
+  return payload.notices ?? [];
+}
+
+export async function markDecayNoticesSent(
+  guildId: string,
+  ids: string[],
+): Promise<void> {
+  if (!remoteApiBaseUrl || !remoteApiToken || ids.length === 0) {
+    return;
+  }
+
+  const controller = createTimeoutController(remoteTimeoutMs);
+  const response = await fetch(
+    `${remoteApiBaseUrl}/internal/guilds/${encodeURIComponent(guildId)}/xp/decay-notices/sent`,
+    {
+      body: JSON.stringify({ ids }),
+      headers: {
+        "content-type": "application/json",
+        "x-bot-token": remoteApiToken,
+      },
+      method: "POST",
+      signal: controller.signal,
+    },
+  );
+
+  if (!response.ok) {
+    const details = await response.text().catch(() => "unknown");
+    throw new Error(
+      `Remote decay notices mark failed (${response.status}): ${details}`,
+    );
+  }
+}

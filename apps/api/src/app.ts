@@ -268,7 +268,9 @@ import {
   getXpProfile,
   importXpEntries,
   listXpGuildIds,
+  listPendingDecayNotices,
   listXpProfiles,
+  markDecayNoticesSent,
   resetAllXp,
   resetXpProfile,
   saveLeaderboardIdentities,
@@ -1337,11 +1339,11 @@ async function runXpDecaySweep(): Promise<void> {
   try {
     for (const guildId of await listXpGuildIds()) {
       const summary = await applyXpDecay(guildId);
-      if (summary.decayed === 0) {
+      if (summary.decayed === 0 && summary.notices === 0) {
         continue;
       }
       console.log(
-        `[api] decaimiento de XP en ${guildId}: ${summary.decayed} perfil/es, ${summary.levelDown} bajaron de nivel`,
+        `[api] decaimiento de XP en ${guildId}: ${summary.decayed} perfil/es, ${summary.levelDown} bajaron de nivel, ${summary.notices} aviso/s`,
       );
       if (summary.levelDown > 0) {
         await upsertGuildConfig(guildId, { xpSyncRequested: true });
@@ -3675,6 +3677,60 @@ export async function buildApp() {
     };
   });
 
+  app.get("/internal/guilds/:guildId/xp/decay-notices", async (request, reply) => {
+    if (!env.BOT_API_TOKEN) {
+      return reply.code(503).send({
+        ok: false,
+        error: "BOT_API_TOKEN is not configured",
+      });
+    }
+
+    if (!isAuthorizedBotRequest(request)) {
+      return reply.code(401).send({ ok: false, error: "Unauthorized" });
+    }
+
+    const params = request.params as { guildId?: string };
+    if (!params.guildId) {
+      return reply.code(400).send({ ok: false, error: "Missing guildId" });
+    }
+
+    const notices = await listPendingDecayNotices(params.guildId);
+
+    return { ok: true, guildId: params.guildId, notices };
+  });
+
+  // El bot avisa qué avisos ya publicó, para no repetirlos en cada vuelta.
+  app.post(
+    "/internal/guilds/:guildId/xp/decay-notices/sent",
+    async (request, reply) => {
+      if (!env.BOT_API_TOKEN) {
+        return reply.code(503).send({
+          ok: false,
+          error: "BOT_API_TOKEN is not configured",
+        });
+      }
+
+      if (!isAuthorizedBotRequest(request)) {
+        return reply.code(401).send({ ok: false, error: "Unauthorized" });
+      }
+
+      const params = request.params as { guildId?: string };
+      if (!params.guildId) {
+        return reply.code(400).send({ ok: false, error: "Missing guildId" });
+      }
+
+      const body = (request.body ?? {}) as { ids?: unknown };
+      const ids = Array.isArray(body.ids)
+        ? body.ids.filter(
+            (id): id is string => typeof id === "string" && id.length > 0,
+          )
+        : [];
+      const marked = await markDecayNoticesSent(params.guildId, ids);
+
+      return { ok: true, guildId: params.guildId, marked };
+    },
+  );
+
   app.get("/internal/guilds/:guildId/xp/profiles", async (request, reply) => {
     if (!env.BOT_API_TOKEN) {
       return reply.code(503).send({
@@ -5114,6 +5170,7 @@ export async function buildApp() {
       guildId: params.guildId,
       cooldownSeconds: body.cooldownSeconds,
       decayEnabled: body.decayEnabled,
+      decayExpelEnabled: body.decayExpelEnabled,
       decayGraceDays: body.decayGraceDays,
       decayLevelsPerWeek: body.decayLevelsPerWeek,
       decayMultipliers: body.decayMultipliers,

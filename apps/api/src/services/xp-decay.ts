@@ -115,7 +115,7 @@ export function computeDecay(input: {
   startedAt: Date | null;
   xp: number;
 }): DecayResult | null {
-  if (!input.enabled || input.xp <= 0 || !input.startedAt) {
+  if (!input.enabled || !input.startedAt) {
     return null;
   }
 
@@ -165,6 +165,10 @@ export function computeDecay(input: {
   // El tramo se mide con el nivel ACTUAL. Con un barrido por hora son horas y no
   // se nota, pero si el proceso estuvo caído el tramo es largo y el nivel real
   // habría bajado en el medio: se capea a la XP que hay para no descontar de más.
+  //
+  // `amount` puede ser 0 con `days > 0`: significa que el tramo corresponde pero
+  // no queda XP que sacar. El barrido usa eso para saber que corresponde la
+  // expulsión (si está pedida), en vez de leerlo como "todavía en gracia".
   const amount = Math.min(
     Math.ceil(weekly * multiplier * (days / 7)),
     Math.max(0, input.xp),

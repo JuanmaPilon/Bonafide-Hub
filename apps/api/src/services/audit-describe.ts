@@ -521,6 +521,12 @@ export function describeXpConfigChanges(
       label: "decaimiento por inactividad",
     },
     {
+      after: next.decayExpelEnabled,
+      before: previous.decayExpelEnabled,
+      format: (value) => (value ? "activado" : "desactivado"),
+      label: "expulsión al quedarse sin XP",
+    },
+    {
       after: next.decayGraceDays,
       before: previous.decayGraceDays,
       format: (value) => `${value} días de gracia`,
