@@ -26,9 +26,12 @@
   --accent: #6aa8ff;
   --accent-strong: #ff7043;
   --danger: #fca5a5;
-  /* El mismo rojo en canales, para las transparencias (contorno y resplandor de
-     la fila de inactivo del dashboard). */
+  /* El mismo rojo en canales, para las transparencias (relleno de la fila de
+     inactivo del dashboard) y sus dos intensidades, que el tema claro sube
+     porque el 19% sobre blanco casi no se ve. */
   --danger-rgb: 229, 72, 77;
+  --danger-tint: rgba(229, 72, 77, 0.19);
+  --danger-tint-hover: rgba(229, 72, 77, 0.3);
   /* Color del tilde del checkbox: el acento del tema oscuro es claro, así que
      el tilde va oscuro para que se lea. En el tema claro se invierte. */
   --checkbox-mark: #0b1020;
@@ -929,42 +932,35 @@ a:hover {
   border-radius: 0 10px 10px 0;
 }
 
-/* Inactivo con decaimiento encendido.
+/* Inactivo con decaimiento encendido: la fila va RELLENA con un tinte suave.
 
-   No se tiñe la fila: se dibuja un contorno redondeado con la MISMA técnica que
-   el anillo de neón del booster (`::after` con `inset` y radio), más un
-   resplandor suave hacia adentro. Teñir las celdas dejaba un rectángulo pegado
-   de punta a punta que se leía como una caja metida dentro de la tabla.
+   El relleno se pinta como una banda más baja que la celda (`background-size`)
+   con las puntas muy redondeadas: así no toca a las filas de al lado y se lee
+   como una píldora, el mismo idioma que los chips del resto de la app. El
+   relleno va plano y no en degradado: el fondo se repinta en CADA celda, así
+   que un degradado se corta en cada columna y deja rayas verticales.
 
-   El `::after` que se usa acá es el mismo del anillo, así que hay que apagarle
-   el degradado giratorio y la máscara: sin esos resets hereda el conic-gradient
-   rosa y se ve el anillo de Nitro en vez del rojo. La especificidad de este
-   selector (tres clases) le gana al del anillo (dos), así que una fila que es
-   booster e inactiva a la vez muestra este. */
-.leaderboard-table tr.leaderboard-row--inactive {
-  position: relative;
+   El `tr` no acepta `box-shadow` de forma confiable entre navegadores, por eso
+   todo se pinta en las celdas; al estar pegadas y con el mismo color, el
+   resultado es una sola pieza. Se le gana al anillo del booster a propósito: la
+   advertencia de que está perdiendo XP importa más que el adorno de Nitro. */
+.leaderboard-table tr.leaderboard-row--inactive td,
+.leaderboard-table tr.leaderboard-row--inactive.booster-ring td {
+  background-image: linear-gradient(var(--danger-tint), var(--danger-tint));
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% calc(100% - 8px);
+  border-bottom-color: transparent;
 }
 
-.leaderboard-table tr.leaderboard-row--inactive::after {
-  animation: none;
-  background: none;
-  border: 1.5px solid rgba(var(--danger-rgb), 0.62);
-  border-radius: 14px;
-  box-shadow:
-    0 0 16px rgba(var(--danger-rgb), 0.3),
-    inset 0 0 20px rgba(var(--danger-rgb), 0.16);
-  content: "";
-  filter: none;
-  inset: 2px;
-  -webkit-mask: none;
-  mask: none;
-  padding: 0;
-  pointer-events: none;
-  position: absolute;
-  /* Sin esto el contorno se pinta DEBAJO de las celdas y no se ve: la fila no
-     arma contexto de apilado (el anillo del booster lo tiene gratis por su
-     `filter`, por eso aquel se veía y este no). */
-  z-index: 1;
+/* Radio de píldora: con la banda más baja que la celda, un radio chico deja las
+   esquinas cuadradas; con el máximo, las puntas quedan en semicírculo. */
+.leaderboard-table tr.leaderboard-row--inactive td:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.leaderboard-table tr.leaderboard-row--inactive td:last-child {
+  border-radius: 0 999px 999px 0;
 }
 
 /* La marca: el mismo chip redondo que el ◈ del booster, en rojo. Suelto, el
@@ -987,6 +983,23 @@ td .leaderboard-danger {
 td .leaderboard-danger svg {
   width: 13px;
   height: 13px;
+}
+
+/* El anillo giratorio del booster se apaga en una fila inactiva: el degradado
+   rosa pelea con el rojo y la advertencia dejaba de leerse. El ◈ al lado del
+   nombre sigue avisando que es booster. */
+.leaderboard-table tr.leaderboard-row--inactive.booster-ring::after {
+  display: none;
+}
+
+/* Los hovers rojos van después de los genéricos para ganarles. */
+.leaderboard-table tr.leaderboard-row--inactive:hover td,
+.leaderboard-table tr.leaderboard-row--inactive:not(.mvp-row):hover td,
+.leaderboard-table tr.leaderboard-row--inactive.mvp-row:hover td {
+  background-image: linear-gradient(
+    var(--danger-tint-hover),
+    var(--danger-tint-hover)
+  );
 }
 
 .user-mention {
@@ -10632,9 +10645,11 @@ select.list-order {
   --accent: #1d4ec4;
   --accent-strong: #b84712;
   --danger: #a8261c;
-  /* En claro el rojo va más saturado: el contorno al 62% del oscuro se pierde
-     sobre blanco. */
+  /* En claro el rojo va más saturado y el relleno baja: el 19% del oscuro sobre
+     blanco se lava. */
   --danger-rgb: 190, 42, 32;
+  --danger-tint: rgba(190, 42, 32, 0.13);
+  --danger-tint-hover: rgba(190, 42, 32, 0.22);
   /* Sobre el azul oscuro del tema claro, el tilde va blanco. */
   --checkbox-mark: #ffffff;
   /* Bordes en el tema claro: los mismos cuatro niveles que el oscuro, pero
