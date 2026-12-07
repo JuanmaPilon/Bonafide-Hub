@@ -932,35 +932,28 @@ a:hover {
   border-radius: 0 10px 10px 0;
 }
 
-/* Inactivo con decaimiento encendido: la fila va RELLENA con un tinte suave.
+/* Inactivo con decaimiento encendido: la fila va RELLENA con un tinte suave y
+   lleva el mismo borde que aparece al pasar el mouse por cualquier fila (un
+   filo de 2px a la izquierda), pero en rojo.
 
-   El relleno se pinta como una banda más baja que la celda (`background-size`)
-   con las puntas muy redondeadas: así no toca a las filas de al lado y se lee
-   como una píldora, el mismo idioma que los chips del resto de la app. El
-   relleno va plano y no en degradado: el fondo se repinta en CADA celda, así
-   que un degradado se corta en cada columna y deja rayas verticales.
-
-   El `tr` no acepta `box-shadow` de forma confiable entre navegadores, por eso
-   todo se pinta en las celdas; al estar pegadas y con el mismo color, el
-   resultado es una sola pieza. Se le gana al anillo del booster a propósito: la
-   advertencia de que está perdiendo XP importa más que el adorno de Nitro. */
+   El borde y el relleno se pintan en las celdas: el `tr` no acepta `box-shadow`
+   ni bordes redondeados de forma confiable. Al estar pegadas y con el mismo
+   color, las celdas leen como una sola pieza con las esquinas de las puntas
+   redondeadas. Se le gana al anillo del booster a propósito: la advertencia de
+   que está perdiendo XP importa más que el adorno de Nitro. */
 .leaderboard-table tr.leaderboard-row--inactive td,
 .leaderboard-table tr.leaderboard-row--inactive.booster-ring td {
   background-image: linear-gradient(var(--danger-tint), var(--danger-tint));
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: 100% calc(100% - 8px);
   border-bottom-color: transparent;
 }
 
-/* Radio de píldora: con la banda más baja que la celda, un radio chico deja las
-   esquinas cuadradas; con el máximo, las puntas quedan en semicírculo. */
 .leaderboard-table tr.leaderboard-row--inactive td:first-child {
-  border-radius: 999px 0 0 999px;
+  border-left: 2px solid var(--danger);
+  border-radius: 14px 0 0 14px;
 }
 
 .leaderboard-table tr.leaderboard-row--inactive td:last-child {
-  border-radius: 0 999px 999px 0;
+  border-radius: 0 14px 14px 0;
 }
 
 /* La marca: el mismo chip redondo que el ◈ del booster, en rojo. Suelto, el
@@ -992,7 +985,10 @@ td .leaderboard-danger svg {
   display: none;
 }
 
-/* Los hovers rojos van después de los genéricos para ganarles. */
+/* Al pasar el mouse, el resto de las filas cambia a un tinte neutro y a un filo
+   azul. Acá se mantiene el rojo (relleno, filo y esquinas): si no, una fila
+   inactiva se "apagaba" justo cuando el cursor la señalaba. Estas reglas
+   repiten la especificidad de las de hover generales para poder ganarles. */
 .leaderboard-table tr.leaderboard-row--inactive:hover td,
 .leaderboard-table tr.leaderboard-row--inactive:not(.mvp-row):hover td,
 .leaderboard-table tr.leaderboard-row--inactive.mvp-row:hover td {
@@ -1000,6 +996,17 @@ td .leaderboard-danger svg {
     var(--danger-tint-hover),
     var(--danger-tint-hover)
   );
+}
+
+.leaderboard-table tr.leaderboard-row--inactive:not(.mvp-row):hover
+  td:first-child {
+  border-left-color: var(--danger);
+  border-radius: 14px 0 0 14px;
+}
+
+.leaderboard-table tr.leaderboard-row--inactive:not(.mvp-row):hover
+  td:last-child {
+  border-radius: 0 14px 14px 0;
 }
 
 .user-mention {

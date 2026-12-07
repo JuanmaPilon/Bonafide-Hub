@@ -933,20 +933,27 @@ advertencia (decaimiento apagado o la persona nunca participó), así que el ico
 no puede decir algo distinto de lo que está haciendo el barrido.
 
 En la tabla, la fila lleva `leaderboard-row--inactive`: va **rellena** con un
-tinte suave, pintado como una banda más baja que la celda
-(`background-size: 100% calc(100% - 8px)`) con las puntas en radio de píldora
-(`999px`), así no toca a las filas de al lado. Un radio chico sobre una banda
-inset deja las esquinas cuadradas; con el máximo, las puntas quedan en
-semicírculo. El relleno va **plano y no en degradado**: el fondo se repinta en
-cada celda, y un degradado se corta en cada columna dejando rayas verticales.
+tinte suave y lleva el **mismo borde que aparece al pasar el mouse** por
+cualquier fila (un filo de 2 px a la izquierda), pero en rojo. Las esquinas de
+las puntas son de 14 px: el hover usa 10 y a ese radio las filas se leían
+cuadradas.
 
-El `tr` no acepta `box-shadow` de forma confiable, por eso todo se pinta en las
-celdas; al estar pegadas y con el mismo color, el resultado es una sola pieza.
+El relleno y el borde se pintan en las celdas —el `tr` no acepta `box-shadow` ni
+bordes redondeados de forma confiable—; al estar pegadas y con el mismo color,
+las celdas leen como una sola pieza. El relleno va **plano y no en degradado**:
+el fondo se repinta en cada celda, y un degradado se corta en cada columna
+dejando rayas verticales.
+
 El ícono va en un chip redondo, igual que el ◈ del booster. El anillo giratorio
 del booster **se apaga** en esas filas: el degradado rosa competía con el rojo y
-la advertencia dejaba de leerse (el ◈ sigue avisando que es booster). El relleno
-y sus dos intensidades son tokens (`--danger-tint`, `--danger-tint-hover`)
-porque el 19% del tema oscuro no se ve igual sobre blanco.
+la advertencia dejaba de leerse (el ◈ sigue avisando que es booster).
+
+**El hover de una fila inactiva mantiene el rojo.** El hover general de la tabla
+pinta el fondo de neutro y el filo de azul, así que la fila se "apagaba" justo
+cuando el cursor la señalaba; las reglas del inactivo repiten la especificidad
+de las generales (`:not(.mvp-row):hover`) para poder ganarles. El relleno y sus
+dos intensidades son tokens (`--danger-tint`, `--danger-tint-hover`) porque el
+19% del tema oscuro no se ve igual sobre blanco.
 
 **Los avisos van por tabla, no por el sync.** Cada baja de rango y cada
 expulsión deja una fila en `xp_decay_notices` (una por persona: un barrido con 12
