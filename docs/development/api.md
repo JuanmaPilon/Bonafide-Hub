@@ -932,13 +932,19 @@ agrega `decay: { decaying, inactiveDays, graceLeftDays } | null` con
 advertencia (decaimiento apagado o la persona nunca participó), así que el icono
 no puede decir algo distinto de lo que está haciendo el barrido.
 
-En la tabla, la fila lleva `leaderboard-row--inactive`: tinte rojo, borde
-izquierdo y halo. El halo va `inset` en cada celda porque el `tr` no acepta
-`box-shadow` de forma confiable; al estar pegadas se lee corrido. El anillo
-giratorio del booster **se apaga** en esas filas: el degradado rosa competía con
-el rojo y la advertencia dejaba de leerse (el ◈ sigue avisando que es booster).
-El tinte y sus dos intensidades son tokens (`--danger-tint`,
-`--danger-tint-hover`) porque el 12% del tema oscuro casi no se ve sobre blanco.
+En la tabla, la fila lleva `leaderboard-row--inactive`: un tinte suave y nada
+más —la misma receta que la tarjeta "Inactivo" del roster—, pintado como una
+banda más baja que la celda (`background-size: 100% calc(100% - 10px)`) con las
+esquinas redondeadas en las puntas, así no toca a las filas de al lado y se lee
+como una píldora. El relleno va **plano y no en degradado**: el fondo se repinta
+en cada celda, y un degradado se corta en cada columna dejando rayas verticales.
+El `tr` no acepta `box-shadow` de forma confiable, por eso todo se pinta en las
+celdas; al estar pegadas y con el mismo color, el resultado es una sola pieza.
+El ícono va en un chip redondo igual que el ◈ del booster. El anillo giratorio
+del booster **se apaga** en esas filas: el degradado rosa competía con el rojo y
+la advertencia dejaba de leerse (el ◈ sigue avisando que es booster). El tinte y
+sus dos intensidades son tokens (`--danger-tint`, `--danger-tint-hover`) porque
+el 19% del tema oscuro no se ve igual sobre blanco.
 **Los avisos van por tabla, no por el sync.** Cada baja de rango y cada
 expulsión deja una fila en `xp_decay_notices` (una por persona: un barrido con 12
 bajas genera 12 mensajes, no una lista) y el bot las consume cada minuto en

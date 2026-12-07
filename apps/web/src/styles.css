@@ -30,8 +30,8 @@
      de inactivo del dashboard) y sus dos intensidades, que el tema claro sube
      porque el 10% sobre blanco casi no se ve. */
   --danger-rgb: 229, 72, 77;
-  --danger-tint: rgba(229, 72, 77, 0.12);
-  --danger-tint-hover: rgba(229, 72, 77, 0.2);
+  --danger-tint: rgba(229, 72, 77, 0.19);
+  --danger-tint-hover: rgba(229, 72, 77, 0.3);
   /* Color del tilde del checkbox: el acento del tema oscuro es claro, así que
      el tilde va oscuro para que se lea. En el tema claro se invierte. */
   --checkbox-mark: #0b1020;
@@ -932,41 +932,59 @@ a:hover {
   border-radius: 0 10px 10px 0;
 }
 
-/* Inactivo con decaimiento encendido: la fila se tiñe de rojo y lleva el halo
-   por dentro de las celdas. El `tr` no acepta `box-shadow` de forma confiable
-   entre navegadores, así que el brillo va `inset` en cada celda: al estar
-   pegadas se lee como un halo corrido a lo largo de la fila.
+/* Inactivo con decaimiento encendido.
 
-   Gana sobre el anillo del booster a propósito: la advertencia de que está
-   perdiendo XP importa más que el adorno de Nitro, y con el degradado encima
-   no se veía. */
+   La receta es la misma que la tarjeta "Inactivo" del roster: un tinte suave y
+   nada más. Antes la fila iba con un halo `inset` por celda y un borde recto de
+   punta a punta, que se leía como una caja pegada dentro de la tabla.
+
+   El tinte se pinta como una banda más baja que la celda (`background-size`) y
+   con las esquinas redondeadas en las puntas: así no toca a las filas de al
+   lado y se lee como una píldora, que es el idioma del resto de la app. El
+   relleno va plano y no en degradado: el fondo se repinta en CADA celda, así
+   que un degradado se corta en cada columna y deja rayas verticales.
+
+   El `tr` no acepta `box-shadow` de forma confiable entre navegadores, por eso
+   todo se pinta en las celdas; al estar pegadas y con el mismo color, el
+   resultado es una sola pieza. Se le gana al anillo del booster a propósito: la
+   advertencia de que está perdiendo XP importa más que el adorno de Nitro. */
 .leaderboard-table tr.leaderboard-row--inactive td,
 .leaderboard-table tr.leaderboard-row--inactive.booster-ring td {
-  background: var(--danger-tint);
-  box-shadow: inset 0 0 16px rgba(var(--danger-rgb), 0.28);
+  background-image: linear-gradient(var(--danger-tint), var(--danger-tint));
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% calc(100% - 10px);
+  border-bottom-color: transparent;
 }
 
 .leaderboard-table tr.leaderboard-row--inactive td:first-child {
-  border-left: 2px solid var(--danger);
-  border-radius: 10px 0 0 10px;
+  border-radius: 12px 0 0 12px;
 }
 
 .leaderboard-table tr.leaderboard-row--inactive td:last-child {
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 12px 12px 0;
 }
 
-/* Tipo de la fila: el ícono de peligro, con el rojo del tema. */
+/* La marca: el mismo chip redondo que el ◈ del booster, en rojo. Suelto, el
+   ícono parecía un ícono más que una marca del sistema. */
 td .leaderboard-danger {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(var(--danger-rgb), 0.16);
+  border: 1px solid rgba(var(--danger-rgb), 0.5);
   color: var(--danger);
-  filter: drop-shadow(0 0 5px rgba(var(--danger-rgb), 0.6));
+  box-shadow: 0 0 8px rgba(var(--danger-rgb), 0.3);
+  cursor: default;
 }
 
 td .leaderboard-danger svg {
-  width: 16px;
-  height: 16px;
+  width: 13px;
+  height: 13px;
 }
 
 /* El anillo giratorio del booster se apaga en una fila inactiva: el degradado
@@ -980,7 +998,10 @@ td .leaderboard-danger svg {
 .leaderboard-table tr.leaderboard-row--inactive:hover td,
 .leaderboard-table tr.leaderboard-row--inactive:not(.mvp-row):hover td,
 .leaderboard-table tr.leaderboard-row--inactive.mvp-row:hover td {
-  background: var(--danger-tint-hover);
+  background-image: linear-gradient(
+    var(--danger-tint-hover),
+    var(--danger-tint-hover)
+  );
 }
 
 .user-mention {
@@ -10629,8 +10650,8 @@ select.list-order {
   /* En claro el rojo va más saturado y el tinte sube: el halo al 20% sobre
      blanco se pierde. */
   --danger-rgb: 190, 42, 32;
-  --danger-tint: rgba(190, 42, 32, 0.15);
-  --danger-tint-hover: rgba(190, 42, 32, 0.24);
+  --danger-tint: rgba(190, 42, 32, 0.13);
+  --danger-tint-hover: rgba(190, 42, 32, 0.22);
   /* Sobre el azul oscuro del tema claro, el tilde va blanco. */
   --checkbox-mark: #ffffff;
   /* Bordes en el tema claro: los mismos cuatro niveles que el oscuro, pero
