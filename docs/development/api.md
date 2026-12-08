@@ -585,7 +585,7 @@ XP:
    roles que tenga una persona **se suman** (x2 + x3 = x5). En el nick, el adorno
    de nivel va primero y los de multiplicador después, en el orden del panel y
    pegados entre sí (`Juan ⭐🔥`).
-3. `GET /guilds/:guildId/xp/leaderboard`
+3. `GET /guilds/:guildId/xp/leaderboard` (hasta `LEADERBOARD_MAX_ROWS` = 70, lo que muestra el Dashboard)
 4. `GET /guilds/:guildId/xp/leaderboard/monthly` (top 5 del mes en curso, para Home; devuelve `month` en `YYYY-MM`)
 5. `GET /guilds/:guildId/xp/export`
 6. `POST /guilds/:guildId/xp/import`
@@ -915,7 +915,10 @@ Tres detalles que sostienen el sistema:
 3. **`lastDecayAt` hace el barrido idempotente.** Cada perfil se mide contra su
    propia marca, así correrlo dos veces el mismo día no descuenta dos veces y un
    rato caído no acumula deuda (`computeDecay` en
-   [xp-decay.ts](../../apps/api/src/services/xp-decay.ts)).
+   [xp-decay.ts](../../apps/api/src/services/xp-decay.ts)). La marca avanza sólo
+   lo que representa el monto descontado, no hasta `now`: con un barrido por hora
+   y niveles bajos toca menos de 1 XP por barrido, y adelantarla entera tiraba el
+   resto (un nivel 0 perdía ~1,4 niveles por semana con la tasa en 1).
 
 Al encenderlo se **siembran** las marcas de los perfiles existentes con su
 `updatedAt` (`seedXpActivityMarks`): sin marca el cálculo los ignora y no decaería
@@ -978,7 +981,15 @@ los hitos están cada 15-20 niveles y avisar cada nivel sería ruido.
 **Expulsión al quedarse sin XP** (`decayExpelEnabled`, apagado por defecto). La
 XP nunca baja de 0, así que el barrido detecta el caso por `amount === 0` con
 `days > 0` (el tramo corresponde pero no queda nada que sacar) y deja un aviso
-`expel`. El bot expulsa y lo anuncia en el canal de Karpindomo. Nunca expulsa al
+`expel`. El aviso se emite **una sola vez por persona**: el perfil se queda en 0
+para siempre, así que mirar sólo los avisos sin enviar hacía que cada barrido
+creara otra expulsión de la misma persona. La comparación es contra su última
+actividad: si ya se le avisó después de moverse, no se repite; si volvió a
+participar y volvió a llegar a 0, el aviso es nuevo.
+
+El bot expulsa y **anuncia sólo si la expulsión pasó**. Antes publicaba el
+mensaje igual cuando el miembro ya no estaba o estaba protegido, así que una
+persona expulsada dejaba un mensaje por hora en el canal. Nunca expulsa al
 owner, a un bot ni a alguien con permisos de staff (`Administrator`, `BanMembers`,
 `KickMembers`, `ManageGuild`, `ManageRoles`): alguien con permisos puede no haber
 escrito nunca y el sistema no tiene por qué decidirlo. Un miembro sin marcas de

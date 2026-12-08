@@ -1482,24 +1482,38 @@ async function processDecayNotices(): Promise<void> {
               member.user.bot ||
               guild.ownerId === notice.userId ||
               member.permissions.has(staffFlags);
-            if (member && !isProtected && canKick) {
-              await member.kick("XP en 0 por inactividad").catch((error) => {
-                console.warn(
-                  `[discord-bot] No se pudo expulsar a ${notice.userId} en ${guild.id}: ${getErrorMessage(error)}`,
-                );
-              });
+            // El anuncio sale sólo si la expulsión pasó. Antes se publicaba
+            // igual, así que alguien que ya no estaba en el servidor dejaba un
+            // mensaje de "expulsado" en cada barrido.
+            const expelled =
+              member && !isProtected && canKick
+                ? await member
+                    .kick("XP en 0 por inactividad")
+                    .then(() => true)
+                    .catch((error) => {
+                      console.warn(
+                        `[discord-bot] No se pudo expulsar a ${notice.userId} en ${guild.id}: ${getErrorMessage(error)}`,
+                      );
+                      return false;
+                    })
+                : false;
+            if (expelled) {
               console.log(
                 `[discord-bot] ${notice.userId} expulsado de ${guild.id} por quedarse sin XP.`,
               );
+              if (sendable) {
+                await sendable
+                  .send(buildExpelMessage(notice.userId))
+                  .catch(() => null);
+              }
             } else if (isProtected) {
               console.log(
                 `[discord-bot] ${notice.userId} no se expulsa (staff, owner, bot o ya no está).`,
               );
-            }
-            if (sendable) {
-              await sendable
-                .send(buildExpelMessage(notice.userId))
-                .catch(() => null);
+            } else if (!canKick) {
+              console.warn(
+                `[discord-bot] Sin permiso para expulsar en ${guild.id}; ${notice.userId} queda en 0 XP.`,
+              );
             }
           } else {
             if (sendable && notice.fromRankLevel !== null) {

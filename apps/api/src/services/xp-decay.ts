@@ -220,10 +220,25 @@ export function computeDecay(input: {
   // `amount` puede ser 0 con `days > 0`: significa que el tramo corresponde pero
   // no queda XP que sacar. El barrido usa eso para saber que corresponde la
   // expulsión (si está pedida), en vez de leerlo como "todavía en gracia".
+  //
+  // Se redondea hacia ABAJO a propósito: redondear hacia arriba convertía
+  // 0,36 XP/hora en 1 XP/hora, así que un nivel 0 perdía casi 3 niveles por
+  // semana en vez de 1 y una persona con 3 XP se quedaba sin nada en 3 horas.
   const amount = Math.min(
-    Math.ceil(weekly * multiplier * (days / 7)),
+    Math.floor(weekly * multiplier * (days / 7)),
     Math.max(0, input.xp),
   );
 
-  return { amount, days, from: input.now, pattern };
+  // `from` no siempre es `now`: con un barrido por hora y niveles bajos toca
+  // menos de 1 XP por barrido, y adelantar la marca hasta ahora tiraría el resto
+  // (un nivel 0 perdía 1,4 niveles por semana en vez de 1). La marca avanza sólo
+  // lo que representa el monto descontado, así lo que sobra se acumula.
+  const msPerXp =
+    weekly > 0 && multiplier > 0
+      ? (7 * DAY_MS) / (weekly * multiplier)
+      : Number.POSITIVE_INFINITY;
+  const from =
+    amount > 0 ? new Date(fromMs + amount * msPerXp) : input.now;
+
+  return { amount, days, from, pattern };
 }

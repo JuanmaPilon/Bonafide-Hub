@@ -210,14 +210,18 @@ export type LeaderboardEntry = {
   xp: number;
 };
 
+// Tope de filas del ranking de XP. El dashboard lo muestra completo; el límite
+// está para que la lista no crezca sin fin si el servidor se llena.
+export const LEADERBOARD_MAX_ROWS = 70;
+
 export async function getLeaderboard(
   guildId: string,
-  limit = 50,
+  limit = LEADERBOARD_MAX_ROWS,
 ): Promise<LeaderboardEntry[]> {
   const records = await prisma.xpProfile.findMany({
     where: { guildId },
     orderBy: [{ xp: "desc" }],
-    take: Math.min(50, Math.max(1, limit)),
+    take: Math.min(LEADERBOARD_MAX_ROWS, Math.max(1, limit)),
   });
 
   return records.map((record, index) => ({
@@ -647,14 +651,30 @@ export async function applyXpDecay(
     }
 
     // Se quedó sin nada que descontar: si la expulsión está pedida, el aviso va
-    // una sola vez (la fila pendiente evita repetirlo en cada barrido).
+    // una sola vez por persona. Mirar sólo los avisos sin enviar no alcanzaba:
+    // el perfil se queda en 0 para siempre, así que cada barrido creaba una
+    // expulsión nueva de la misma persona.
     if (decay.amount === 0 && profile.xp <= 0) {
       if (xpConfig.decayExpelEnabled) {
-        const pending = await prisma.xpDecayNotice.findFirst({
+        const lastActivityAt = new Date(
+          Math.max(
+            profile.lastMessageAt?.getTime() ?? 0,
+            profile.lastVoiceAt?.getTime() ?? 0,
+          ),
+        );
+        // Si ya se avisó después de su última actividad no se repite; si volvió
+        // a participar y volvió a llegar a 0, el aviso es nuevo.
+        const notified = await prisma.xpDecayNotice.findFirst({
+          orderBy: { createdAt: "desc" },
           select: { id: true },
-          where: { guildId, kind: "expel", sentAt: null, userId: profile.userId },
+          where: {
+            createdAt: { gte: lastActivityAt },
+            guildId,
+            kind: "expel",
+            userId: profile.userId,
+          },
         });
-        if (!pending) {
+        if (!notified) {
           await prisma.xpDecayNotice.create({
             data: {
               fromLevel: profile.level,
