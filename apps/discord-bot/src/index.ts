@@ -757,26 +757,28 @@ function buildExpelMessage(memberId: string): string {
 
 // Mensajes directos del decaimiento. Van al miembro, no al canal: es lo único
 // que le avisa a tiempo de recuperar la actividad. Sin mención ni firma del
-// mayordomo, porque un DM ya es suficientemente serio.
+// mayordomo, porque un DM ya es suficientemente serio. Tampoco se dice cuánta
+// actividad hace falta: fijar un número chico se lee como "dos mensajes y soy
+// inmune".
 function buildInactiveDirectMessage(): string {
   return [
     "**Fuiste marcado como miembro inactivo de la comunidad Bonafide.**",
     "",
-    "Empezarás a perder niveles y XP gradualmente. Si querés conservarlos, alcanza con generar algo de actividad: un mensaje o un rato en voz.",
+    "Vas a empezar a perder niveles y XP de forma gradual. El descuento se detiene en cuanto volvés a participar, así que si querés conservar lo que tenés, date una vuelta por el servidor.",
   ].join("\n");
 }
 
 function buildExpelWarningDirectMessage(daysLeft: number): string {
   const remaining =
     daysLeft <= 1
-      ? "Te queda menos de un día de XP"
-      : `Te quedan unos ${daysLeft} días de XP`;
+      ? "A este ritmo te queda menos de un día de XP"
+      : `A este ritmo te quedan unos ${daysLeft} días de XP`;
   return [
     "**Ya casi no te queda XP en la comunidad Bonafide.**",
     "",
     `${remaining}. Si llega a 0, vas a ser expulsado del servidor por inactividad.`,
     "",
-    "Para evitarlo, participá un poco: un mensaje o unos minutos en voz alcanzan.",
+    "Todavía estás a tiempo: retomá la actividad y el descuento se frena solo.",
   ].join("\n");
 }
 
