@@ -913,8 +913,8 @@ a:hover {
   cursor: pointer;
 }
 
-/* El borde se reserva siempre (transparente) para que el hover no mueva el
-   contenido 2px. */
+/* El borde se reserva siempre (transparente) para que la fila inactiva, que sí
+   lo pinta de rojo, no corra el contenido 2px. */
 .leaderboard-table tr.leaderboard-row:not(.mvp-row) td:first-child {
   border-left: 2px solid transparent;
 }
@@ -923,8 +923,10 @@ a:hover {
   background: rgba(134, 158, 214, 0.09);
 }
 
+/* El hover tiene que verse igual que el del top 5: tinte redondeado, sin filo
+   de color. El borde izquierdo azul marcaba la fila como si estuviera
+   seleccionada y sólo aparecía en las filas de abajo. */
 .leaderboard-table tr.leaderboard-row:not(.mvp-row):hover td:first-child {
-  border-left: 2px solid rgba(134, 158, 214, 0.55);
   border-radius: 10px 0 0 10px;
 }
 

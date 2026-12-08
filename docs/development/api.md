@@ -933,10 +933,8 @@ advertencia (decaimiento apagado o la persona nunca participó), así que el ico
 no puede decir algo distinto de lo que está haciendo el barrido.
 
 En la tabla, la fila lleva `leaderboard-row--inactive`: va **rellena** con un
-tinte suave y lleva el **mismo borde que aparece al pasar el mouse** por
-cualquier fila (un filo de 2 px a la izquierda), pero en rojo. Las esquinas de
-las puntas son de 14 px: el hover usa 10 y a ese radio las filas se leían
-cuadradas.
+tinte suave y lleva un filo de 2 px a la izquierda en rojo. Las esquinas de las
+puntas son de 14 px: el hover usa 10 y a ese radio las filas se leían cuadradas.
 
 El relleno y el borde se pintan en las celdas —el `tr` no acepta `box-shadow` ni
 bordes redondeados de forma confiable—; al estar pegadas y con el mismo color,
@@ -949,11 +947,18 @@ del booster **se apaga** en esas filas: el degradado rosa competía con el rojo 
 la advertencia dejaba de leerse (el ◈ sigue avisando que es booster).
 
 **El hover de una fila inactiva mantiene el rojo.** El hover general de la tabla
-pinta el fondo de neutro y el filo de azul, así que la fila se "apagaba" justo
-cuando el cursor la señalaba; las reglas del inactivo repiten la especificidad
-de las generales (`:not(.mvp-row):hover`) para poder ganarles. El relleno y sus
-dos intensidades son tokens (`--danger-tint`, `--danger-tint-hover`) porque el
-19% del tema oscuro no se ve igual sobre blanco.
+pinta el fondo de neutro, así que la fila se "apagaba" justo cuando el cursor la
+señalaba; las reglas del inactivo repiten la especificidad de las generales
+(`:not(.mvp-row):hover`) para poder ganarles. El relleno y sus dos intensidades
+son tokens (`--danger-tint`, `--danger-tint-hover`) porque el 19% del tema oscuro
+no se ve igual sobre blanco.
+
+**El hover de las filas comunes no tiene filo.** Antes cambiaba el `border-left`
+reservado a azul claro, y como el borde va por fuera de las esquinas redondeadas
+del tinte, las filas de abajo del top 5 mostraban una barra suelta a la izquierda
+que se leía como un "seleccionado" (y sólo pasaba ahí: a las filas MVP las reglas
+del hover común no las tocan). Ahora el hover es sólo el tinte redondeado, igual
+en las dos: el borde se sigue reservando transparente para que nada se corra 2 px.
 
 **Los avisos van por tabla, no por el sync.** Cada baja de rango y cada
 expulsión deja una fila en `xp_decay_notices` (una por persona: un barrido con 12
