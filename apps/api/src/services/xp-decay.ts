@@ -22,6 +22,11 @@ export type DecayMultipliers = Record<DecayPattern, number>;
 // dice CÓMO es la persona.
 export const DECAY_PATTERN_WINDOW_DAYS = 30;
 
+// Con cuántos días de XP restantes se avisa que la expulsión está cerca. El
+// aviso es una sola vez por episodio: sirve de última llamada, no de cuenta
+// regresiva.
+export const DECAY_EXPEL_WARNING_DAYS = 3;
+
 export const DEFAULT_DECAY_MULTIPLIERS: DecayMultipliers = {
   both: 0.25,
   message: 1,

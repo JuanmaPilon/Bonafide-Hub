@@ -286,17 +286,19 @@ export async function fetchRemoteXpProfiles(guildId: string): Promise<
 export { getErrorMessage, isRemoteStoreEnabled };
 
 export type DecayNotice = {
+  daysLeft: number | null;
   fromLevel: number;
   fromRankLevel: number | null;
   id: string;
-  kind: "demote" | "expel";
+  kind: "demote" | "expel" | "expel-warn" | "inactive";
   toLevel: number;
   toRankLevel: number | null;
   userId: string;
 };
 
-// Avisos del decaimiento que el API dejó pendientes: bajas de rango y
-// expulsiones. El bot los publica y después los marca como enviados.
+// Avisos del decaimiento que el API dejó pendientes: bajas de rango, expulsiones
+// y los mensajes directos de inactividad. El bot los publica y después los marca
+// como enviados.
 export async function fetchDecayNotices(
   guildId: string,
 ): Promise<DecayNotice[]> {

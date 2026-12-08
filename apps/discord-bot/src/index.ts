@@ -755,6 +755,31 @@ function buildExpelMessage(memberId: string): string {
   return pickRandom(LEVEL_EXPEL_TEMPLATES).replace("{memberId}", memberId);
 }
 
+// Mensajes directos del decaimiento. Van al miembro, no al canal: es lo único
+// que le avisa a tiempo de recuperar la actividad. Sin mención ni firma del
+// mayordomo, porque un DM ya es suficientemente serio.
+function buildInactiveDirectMessage(): string {
+  return [
+    "**Fuiste marcado como miembro inactivo de la comunidad Bonafide.**",
+    "",
+    "Empezarás a perder niveles y XP gradualmente. Si querés conservarlos, alcanza con generar algo de actividad: un mensaje o un rato en voz.",
+  ].join("\n");
+}
+
+function buildExpelWarningDirectMessage(daysLeft: number): string {
+  const remaining =
+    daysLeft <= 1
+      ? "Te queda menos de un día de XP"
+      : `Te quedan unos ${daysLeft} días de XP`;
+  return [
+    "**Ya casi no te queda XP en la comunidad Bonafide.**",
+    "",
+    `${remaining}. Si llega a 0, vas a ser expulsado del servidor por inactividad.`,
+    "",
+    "Para evitarlo, participá un poco: un mensaje o unos minutos en voz alcanzan.",
+  ].join("\n");
+}
+
 async function announceLevelUp(input: {
   guildId: string;
   level: number;
@@ -1473,7 +1498,33 @@ async function processDecayNotices(): Promise<void> {
       const handled: string[] = [];
       for (const notice of notices) {
         try {
-          if (notice.kind === "expel") {
+          // Avisos de inactividad: van por mensaje directo al miembro. Al canal
+          // van las bajas de rango y las expulsiones, que le sirven al staff.
+          if (notice.kind === "inactive" || notice.kind === "expel-warn") {
+            const member = await guild.members
+              .fetch(notice.userId)
+              .catch(() => null);
+            if (member) {
+              const message =
+                notice.kind === "inactive"
+                  ? buildInactiveDirectMessage()
+                  : buildExpelWarningDirectMessage(notice.daysLeft ?? 0);
+              const sent = await member
+                .send(message)
+                .then(() => true)
+                .catch((error) => {
+                  console.warn(
+                    `[discord-bot] No se pudo avisar por MD a ${notice.userId} en ${guild.id}: ${getErrorMessage(error)}`,
+                  );
+                  return false;
+                });
+              if (sent) {
+                console.log(
+                  `[discord-bot] aviso de ${notice.kind} por MD a ${notice.userId} (${guild.id})`,
+                );
+              }
+            }
+          } else if (notice.kind === "expel") {
             const member = await guild.members
               .fetch(notice.userId)
               .catch(() => null);

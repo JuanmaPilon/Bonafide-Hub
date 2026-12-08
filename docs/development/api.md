@@ -969,14 +969,30 @@ como un "seleccionado" (y sólo pasaba ahí: a las filas MVP las reglas del hove
 común no las tocan). Ahora el hover es sólo el tinte redondeado, igual en toda la
 tabla.
 
-**Los avisos van por tabla, no por el sync.** Cada baja de rango y cada
-expulsión deja una fila en `xp_decay_notices` (una por persona: un barrido con 12
-bajas genera 12 mensajes, no una lista) y el bot las consume cada minuto en
-`GET/POST /internal/guilds/:g/xp/decay-notices`. No se anuncian desde
-`syncGuildRoles` porque ese sync es idempotente y corre por otros motivos
-(cambiar la config, un pedido del panel): anunciaría pérdidas que no pasaron.
-Sólo se avisa cuando cambia el **rango** (el hito con rol), no en cada nivel:
-los hitos están cada 15-20 niveles y avisar cada nivel sería ruido.
+**Los avisos van por tabla, no por el sync.** Cada baja de rango, cada
+expulsión y cada aviso al miembro deja una fila en `xp_decay_notices` (una por
+persona: un barrido con 12 bajas genera 12 mensajes, no una lista) y el bot las
+consume cada minuto en `GET/POST /internal/guilds/:g/xp/decay-notices`. No se
+anuncian desde `syncGuildRoles` porque ese sync es idempotente y corre por otros
+motivos (cambiar la config, un pedido del panel): anunciaría pérdidas que no
+pasaron. Sólo se avisa de la **baja de rango** (el hito con rol), no en cada
+nivel: los hitos están cada 15-20 niveles y avisar cada nivel sería ruido.
+
+Los cuatro tipos (`kind`) y a dónde van:
+
+| `kind` | Cuándo | Dónde |
+|---|---|---|
+| `inactive` | empezó a decaer (cruzó la gracia) | **MD al miembro** |
+| `expel-warn` | le quedan ≤ `DECAY_EXPEL_WARNING_DAYS` (3) días de XP | **MD al miembro** |
+| `demote` | perdió el rango | canal de Karpindomo |
+| `expel` | llegó a 0 XP | canal de Karpindomo |
+
+Los dos avisos al miembro salen **una vez por episodio de inactividad**, medido
+contra su última actividad: si vuelve a participar y vuelve a caer, vuelven a
+avisarle. El `expel-warn` guarda los días estimados en `daysLeft`, que es lo que
+el mensaje le dice a la persona. Un MD que falla (DMs cerrados) se registra en
+logs y el aviso se da por enviado igual: un aviso que falla siempre no puede
+quedar en bucle.
 
 **Expulsión al quedarse sin XP** (`decayExpelEnabled`, apagado por defecto). La
 XP nunca baja de 0, así que el barrido detecta el caso por `amount === 0` con

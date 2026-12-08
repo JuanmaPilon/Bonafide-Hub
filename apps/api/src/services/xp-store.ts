@@ -1,5 +1,5 @@
 import { prisma } from "../db/prisma.js";
-import { computeDecay } from "./xp-decay.js";
+import { computeDecay, DECAY_EXPEL_WARNING_DAYS } from "./xp-decay.js";
 import {
   getXpConfig,
   levelForXp,
@@ -650,44 +650,90 @@ export async function applyXpDecay(
       continue;
     }
 
-    // Se quedó sin nada que descontar: si la expulsión está pedida, el aviso va
-    // una sola vez por persona. Mirar sólo los avisos sin enviar no alcanzaba:
-    // el perfil se queda en 0 para siempre, así que cada barrido creaba una
-    // expulsión nueva de la misma persona.
-    if (decay.amount === 0 && profile.xp <= 0) {
-      if (xpConfig.decayExpelEnabled) {
-        const lastActivityAt = new Date(
-          Math.max(
-            profile.lastMessageAt?.getTime() ?? 0,
-            profile.lastVoiceAt?.getTime() ?? 0,
-          ),
-        );
-        // Si ya se avisó después de su última actividad no se repite; si volvió
-        // a participar y volvió a llegar a 0, el aviso es nuevo.
-        const notified = await prisma.xpDecayNotice.findFirst({
+    const lastActivityAt = new Date(
+      Math.max(
+        profile.lastMessageAt?.getTime() ?? 0,
+        profile.lastVoiceAt?.getTime() ?? 0,
+      ),
+    );
+    // Un aviso por episodio de inactividad: si ya se le avisó después de su
+    // última actividad no se repite; si volvió a participar y volvió a caer, el
+    // aviso es nuevo.
+    const notifiedSince = async (kind: string): Promise<boolean> =>
+      Boolean(
+        await prisma.xpDecayNotice.findFirst({
           orderBy: { createdAt: "desc" },
           select: { id: true },
           where: {
             createdAt: { gte: lastActivityAt },
             guildId,
+            kind,
+            userId: profile.userId,
+          },
+        }),
+      );
+
+    // Se quedó sin nada que descontar: si la expulsión está pedida, el aviso va
+    // una sola vez por persona. Mirar sólo los avisos sin enviar no alcanzaba:
+    // el perfil se queda en 0 para siempre, así que cada barrido creaba una
+    // expulsión nueva de la misma persona.
+    if (decay.amount === 0 && profile.xp <= 0) {
+      if (xpConfig.decayExpelEnabled && !(await notifiedSince("expel"))) {
+        await prisma.xpDecayNotice.create({
+          data: {
+            fromLevel: profile.level,
+            guildId,
             kind: "expel",
+            toLevel: profile.level,
             userId: profile.userId,
           },
         });
-        if (!notified) {
-          await prisma.xpDecayNotice.create({
-            data: {
-              fromLevel: profile.level,
-              guildId,
-              kind: "expel",
-              toLevel: profile.level,
-              userId: profile.userId,
-            },
-          });
-          summary.notices += 1;
-        }
+        summary.notices += 1;
       }
       continue;
+    }
+
+    // El aviso de "estás inactivo" sale al empezar a decaer, aunque el monto
+    // todavía redondee a 0: es el momento en que la marca del dashboard aparece.
+    if (!(await notifiedSince("inactive"))) {
+      await prisma.xpDecayNotice.create({
+        data: {
+          fromLevel: profile.level,
+          guildId,
+          kind: "inactive",
+          toLevel: profile.level,
+          userId: profile.userId,
+        },
+      });
+      summary.notices += 1;
+    }
+
+    // Última llamada antes de la expulsión: cuántos días de XP le quedan a la
+    // tasa actual. Se avisa una vez, al cruzar el umbral.
+    const perDay =
+      (xpConfig.decayLevelsPerWeek *
+        xpConfig.levelBaseXp *
+        Math.max(1, profile.level) *
+        xpConfig.decayMultipliers[decay.pattern]) /
+      7;
+    const daysLeft =
+      perDay > 0 ? Math.ceil(profile.xp / perDay) : Number.POSITIVE_INFINITY;
+    if (
+      xpConfig.decayExpelEnabled &&
+      daysLeft <= DECAY_EXPEL_WARNING_DAYS &&
+      !(await notifiedSince("expel-warn"))
+    ) {
+      await prisma.xpDecayNotice.create({
+        data: {
+          daysLeft: Math.max(0, daysLeft),
+          fromLevel: profile.level,
+          guildId,
+          kind: "expel-warn",
+          toLevel: profile.level,
+          userId: profile.userId,
+        },
+      });
+      summary.notices += 1;
     }
 
     const nextXp = Math.max(0, profile.xp - decay.amount);
@@ -730,20 +776,32 @@ export async function applyXpDecay(
   return summary;
 }
 
+type DecayNoticeKind = "demote" | "expel" | "expel-warn" | "inactive";
+
+function isDecayNoticeKind(value: string): value is DecayNoticeKind {
+  return (
+    value === "demote" ||
+    value === "expel" ||
+    value === "expel-warn" ||
+    value === "inactive"
+  );
+}
+
 /**
- * Avisos del decaimiento que el bot todavía no publicó. Es lo que el canal de
- * Karpindomo anuncia: una fila por persona, así un barrido con varias bajas
- * genera varios mensajes.
+ * Avisos del decaimiento que el bot todavía no publicó. Una fila por persona y
+ * por hecho: los `demote` y los `expel` van al canal, los `inactive` y los
+ * `expel-warn` son mensajes directos al miembro.
  */
 export async function listPendingDecayNotices(
   guildId: string,
   limit = 25,
 ): Promise<
   Array<{
+    daysLeft: number | null;
     fromLevel: number;
     fromRankLevel: number | null;
     id: string;
-    kind: "demote" | "expel";
+    kind: DecayNoticeKind;
     toLevel: number;
     toRankLevel: number | null;
     userId: string;
@@ -755,10 +813,11 @@ export async function listPendingDecayNotices(
     where: { guildId, sentAt: null },
   });
   return rows.map((row) => ({
+    daysLeft: row.daysLeft,
     fromLevel: row.fromLevel,
     fromRankLevel: row.fromRankLevel,
     id: row.id,
-    kind: row.kind === "expel" ? "expel" : "demote",
+    kind: isDecayNoticeKind(row.kind) ? row.kind : "demote",
     toLevel: row.toLevel,
     toRankLevel: row.toRankLevel,
     userId: row.userId,

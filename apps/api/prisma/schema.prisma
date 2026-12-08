@@ -708,8 +708,9 @@ model XpDecayNotice {
   id         String    @id @default(cuid())
   guildId    String
   userId     String
-  // "demote" = bajó de nivel y con eso de un rango; "expel" = se quedó sin XP
-  // y hay que sacarlo del servidor.
+  // "inactive" = empezó a decaer (aviso al miembro); "expel-warn" = está por
+  // quedarse sin XP (aviso previo a la expulsión); "demote" = bajó de nivel y
+  // con eso de un rango; "expel" = se quedó sin XP y hay que sacarlo.
   kind       String
   fromLevel  Int
   toLevel    Int
@@ -717,6 +718,8 @@ model XpDecayNotice {
   // resuelve el nombre con la config que ya tiene).
   fromRankLevel Int?
   toRankLevel   Int?
+  // Días estimados hasta 0 XP, sólo en "expel-warn".
+  daysLeft   Int?
   createdAt  DateTime  @default(now())
   sentAt     DateTime?
 
