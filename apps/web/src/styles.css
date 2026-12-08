@@ -865,12 +865,9 @@ a:hover {
   border-bottom: none;
 }
 
-/* El podio se marca sólo en la placa del número: el tinte de la fila y el filo
-   de color competían con el marco del booster y ensuciaban la tabla. El borde
-   izquierdo transparente reserva el ancho para que las columnas no se corran
-   respecto de las filas de abajo. */
+/* El podio se marca sólo en la placa del número: un tinte de fila competía con
+   el marco del booster y ensuciaba la tabla. */
 .leaderboard-table tr.mvp-row td:first-child {
-  border-left: 2px solid transparent;
   border-radius: 10px 0 0 10px;
 }
 
@@ -913,12 +910,6 @@ a:hover {
   cursor: pointer;
 }
 
-/* El borde se reserva siempre (transparente) para que la fila inactiva, que sí
-   lo pinta de rojo, no corra el contenido 2px. */
-.leaderboard-table tr.leaderboard-row:not(.mvp-row) td:first-child {
-  border-left: 2px solid transparent;
-}
-
 .leaderboard-table tr.leaderboard-row:not(.mvp-row):hover td {
   background: rgba(134, 158, 214, 0.09);
 }
@@ -934,15 +925,14 @@ a:hover {
   border-radius: 0 10px 10px 0;
 }
 
-/* Inactivo con decaimiento encendido: la fila va RELLENA con un tinte suave y
-   lleva el mismo borde que aparece al pasar el mouse por cualquier fila (un
-   filo de 2px a la izquierda), pero en rojo.
+/* Inactivo con decaimiento encendido: la fila va RELLENA con un tinte rojo
+   suave y lleva el chip de advertencia al lado del nombre.
 
-   El borde y el relleno se pintan en las celdas: el `tr` no acepta `box-shadow`
-   ni bordes redondeados de forma confiable. Al estar pegadas y con el mismo
-   color, las celdas leen como una sola pieza con las esquinas de las puntas
-   redondeadas. Se le gana al anillo del booster a propósito: la advertencia de
-   que está perdiendo XP importa más que el adorno de Nitro. */
+   El relleno y las esquinas se pintan en las celdas: el `tr` no acepta
+   `box-shadow` ni bordes redondeados de forma confiable. Al estar pegadas y con
+   el mismo color, las celdas leen como una sola pieza con las esquinas de las
+   puntas redondeadas. Se le gana al anillo del booster a propósito: la
+   advertencia de que está perdiendo XP importa más que el adorno de Nitro. */
 .leaderboard-table tr.leaderboard-row--inactive td,
 .leaderboard-table tr.leaderboard-row--inactive.booster-ring td {
   background-image: linear-gradient(var(--danger-tint), var(--danger-tint));
@@ -950,7 +940,6 @@ a:hover {
 }
 
 .leaderboard-table tr.leaderboard-row--inactive td:first-child {
-  border-left: 2px solid var(--danger);
   border-radius: 14px 0 0 14px;
 }
 
@@ -987,10 +976,10 @@ td .leaderboard-danger svg {
   display: none;
 }
 
-/* Al pasar el mouse, el resto de las filas cambia a un tinte neutro y a un filo
-   azul. Acá se mantiene el rojo (relleno, filo y esquinas): si no, una fila
-   inactiva se "apagaba" justo cuando el cursor la señalaba. Estas reglas
-   repiten la especificidad de las de hover generales para poder ganarles. */
+/* Al pasar el mouse, el resto de las filas cambia a un tinte neutro. Acá se
+   mantiene el rojo (relleno y esquinas): si no, una fila inactiva se "apagaba"
+   justo cuando el cursor la señalaba. Estas reglas repiten la especificidad de
+   las de hover generales para poder ganarles. */
 .leaderboard-table tr.leaderboard-row--inactive:hover td,
 .leaderboard-table tr.leaderboard-row--inactive:not(.mvp-row):hover td,
 .leaderboard-table tr.leaderboard-row--inactive.mvp-row:hover td {
@@ -1002,7 +991,6 @@ td .leaderboard-danger svg {
 
 .leaderboard-table tr.leaderboard-row--inactive:not(.mvp-row):hover
   td:first-child {
-  border-left-color: var(--danger);
   border-radius: 14px 0 0 14px;
 }
 

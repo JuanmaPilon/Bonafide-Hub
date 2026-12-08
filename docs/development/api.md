@@ -933,14 +933,14 @@ advertencia (decaimiento apagado o la persona nunca participó), así que el ico
 no puede decir algo distinto de lo que está haciendo el barrido.
 
 En la tabla, la fila lleva `leaderboard-row--inactive`: va **rellena** con un
-tinte suave y lleva un filo de 2 px a la izquierda en rojo. Las esquinas de las
+tinte rojo suave y el chip de advertencia al lado del nombre. Las esquinas de las
 puntas son de 14 px: el hover usa 10 y a ese radio las filas se leían cuadradas.
 
-El relleno y el borde se pintan en las celdas —el `tr` no acepta `box-shadow` ni
-bordes redondeados de forma confiable—; al estar pegadas y con el mismo color,
-las celdas leen como una sola pieza. El relleno va **plano y no en degradado**:
-el fondo se repinta en cada celda, y un degradado se corta en cada columna
-dejando rayas verticales.
+El relleno y las esquinas se pintan en las celdas —el `tr` no acepta
+`box-shadow` ni bordes redondeados de forma confiable—; al estar pegadas y con el
+mismo color, las celdas leen como una sola pieza. El relleno va **plano y no en
+degradado**: el fondo se repinta en cada celda, y un degradado se corta en cada
+columna dejando rayas verticales.
 
 El ícono va en un chip redondo, igual que el ◈ del booster. El anillo giratorio
 del booster **se apaga** en esas filas: el degradado rosa competía con el rojo y
@@ -953,12 +953,18 @@ señalaba; las reglas del inactivo repiten la especificidad de las generales
 son tokens (`--danger-tint`, `--danger-tint-hover`) porque el 19% del tema oscuro
 no se ve igual sobre blanco.
 
-**El hover de las filas comunes no tiene filo.** Antes cambiaba el `border-left`
-reservado a azul claro, y como el borde va por fuera de las esquinas redondeadas
-del tinte, las filas de abajo del top 5 mostraban una barra suelta a la izquierda
-que se leía como un "seleccionado" (y sólo pasaba ahí: a las filas MVP las reglas
-del hover común no las tocan). Ahora el hover es sólo el tinte redondeado, igual
-en las dos: el borde se sigue reservando transparente para que nada se corra 2 px.
+**La fila inactiva no lleva filo.** Tuvo un `border-left` rojo de 2 px, pero
+cualquier borde a la izquierda de una fila se lee como una barra suelta pegada al
+costado: la marca alcanza con el relleno, las esquinas y el chip. Por lo mismo no
+queda ningún `border-left` reservado en las filas del cuerpo (estaba para que ese
+filo no corriera el contenido 2 px).
+
+**El hover no tiene filo.** Antes cambiaba el `border-left` reservado a azul
+claro; como el borde va por fuera de las esquinas redondeadas del tinte, las
+filas de abajo del top 5 mostraban una barra suelta a la izquierda que se leía
+como un "seleccionado" (y sólo pasaba ahí: a las filas MVP las reglas del hover
+común no las tocan). Ahora el hover es sólo el tinte redondeado, igual en toda la
+tabla.
 
 **Los avisos van por tabla, no por el sync.** Cada baja de rango y cada
 expulsión deja una fila en `xp_decay_notices` (una por persona: un barrido con 12
