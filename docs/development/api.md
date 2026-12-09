@@ -1647,6 +1647,35 @@ Auth: header `x-bot-token` == `BOT_API_TOKEN`.
 
 > **Merge selectivo en el PUT de config**: el bot no conoce todos los campos que administra el hub (módulos, sugerencias, permisos de staff, logs de raid). El PUT interno **solo fusiona los campos propios del bot** (`temporaryVoiceChannelIds`, canales del loro, `defaultRoleId`, `musicRoleIds`, etc.) sobre la config actual. Los campos del hub se preservan y el bot nunca los resetea.
 
+**El registro del jugador es la única fuente.** En la inscripción hay dos capas:
+el **registro** (`event_player_profiles`: personaje + su clase, más la ficha del
+roster o la última inscripción para clase/spec/rol) y la **copia** de cada evento
+(`event_signups.character`, `spec`, `wowClass`). La copia manda sólo mientras el
+registro no cambie: cuando alguien cambia o borra su personaje, el registro gana
+y la copia se corrige sola en la próxima anotación.
+
+Eso obligó a dos reglas:
+
+1. **El bot no manda el personaje** en los clicks de estado ni en el asistente:
+   manda clase/spec/rol y deja que el API lo resuelva. Antes reenviaba el de la
+   copia del evento, y el API lo guardaba de nuevo en el registro, así que
+   cambiar el PJ en un evento y volver a tocar ✅ en otro **revertía** el cambio.
+   El personaje sólo viaja cuando el jugador lo escribe (modal) o lo edita el
+   staff.
+2. **Olvidar siempre se sostiene:** un `character` vacío en el PUT borra el
+   registro sin mirar lo que tuviera la copia (antes, si esa fila todavía no
+   tenía personaje, el "olvidalo" no hacía nada y el recordado volvía). Y guardar
+   un personaje sin clase conserva la clase que ya tenía el registro, en vez de
+   dejarla en `null` (con `null` el chequeo de "es de esta clase" aprobaba
+   cualquier clase y el PJ viejo servía para todas).
+
+**Colores de los botones del aviso.** Discord sólo ofrece cuatro estilos
+(azul, gris, verde y rojo) y no acepta un color propio, así que se reparten por
+significado: la fila de estados va verde (Asistir), azul (Tarde), gris (Bench) y
+rojo (No asisto); la de herramientas —Clase y spec, Personaje, Resetear
+registro— va toda en gris y "Quitar inscripción" en rojo. Así el registro no
+compite con los estados.
+
 ## 5. Auditoría
 
 1. Cada mutación del Hub queda registrada (config, XP, panels).

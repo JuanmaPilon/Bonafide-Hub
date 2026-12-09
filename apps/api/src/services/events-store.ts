@@ -1474,9 +1474,11 @@ async function setEventPlayerCharacter(
 }
 
 // Upsert de la inscripción del usuario actual. Devuelve la inscripción.
-// El personaje se recuerda por jugador: si no viene en el request se hereda el
-// último que usó (así no hay que escribirlo en cada evento); si viene vacío se
-// olvida.
+// El personaje se recuerda por jugador (es el REGISTRO): si no viene en el
+// request se hereda el último que usó, con la clase elegida, y si el registro ya
+// no tiene uno la copia de este evento se anula. Así el registro manda: cambiar
+// o borrar el personaje se sostiene en la próxima anotación en vez de volver
+// desde la fila vieja del evento.
 export async function upsertSignup(input: {
   character?: string;
   eventId: string;
@@ -1489,32 +1491,29 @@ export async function upsertSignup(input: {
   username: string;
   wowClass?: string;
 }): Promise<EventSignup> {
-  const existing = await prisma.eventSignup.findUnique({
-    where: {
-      eventId_userId: { eventId: input.eventId, userId: input.userId },
-    },
-    select: { character: true },
-  });
   const providedCharacter = input.character?.trim();
   let character: string | null;
   if (providedCharacter) {
     // Vino un personaje: se guarda en la inscripción y se recuerda CON la
     // clase que eligió, para saber más adelante si sigue siendo el mismo PJ.
+    // Sin clase en el request se conserva la que ya tenía el registro.
     character = providedCharacter;
     await setEventPlayerCharacter(
       input.guildId,
       input.userId,
       character,
-      input.wowClass ?? null,
+      input.wowClass,
     );
-  } else if (input.character !== undefined && existing?.character) {
-    // Lo vaciaron a propósito en una inscripción que ya tenía personaje.
+  } else if (input.character !== undefined) {
+    // Lo vaciaron a propósito: se olvida el personaje. No se mira la
+    // inscripción de este evento (antes, si esa fila todavía no tenía
+    // personaje, el "olvidalo" no hacía nada y el recordado volvía).
     character = null;
     await setEventPlayerCharacter(input.guildId, input.userId, null, null);
   } else {
-    // No lo mandaron (o es una inscripción nueva sin personaje): heredamos el
-    // que el jugador usó la última vez CON ESA MISMA CLASE, así no hay que
-    // escribirlo de nuevo. Si cambió de clase no se hereda nada.
+    // No lo mandaron: heredamos el del registro para ESA MISMA clase. Si el
+    // registro ya no tiene personaje (se borró o es de otra clase) queda null,
+    // así la copia del evento no conserva uno que el jugador ya cambió.
     character =
       (await getEventPlayerCharacter(
         input.guildId,

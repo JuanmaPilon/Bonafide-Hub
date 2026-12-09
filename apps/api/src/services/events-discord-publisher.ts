@@ -1156,6 +1156,9 @@ export function buildEventSignupActionRows(
   const characterEnabled = options?.characterEnabled !== false;
   // disableWhenClosed: los botones de inscripción se grisan al cerrar; el de
   // "Quitar inscripción" sigue activo (sirve para avisar que no vas).
+  // Colores: verde = vas, azul = llegás tarde, gris = bench, rojo = no vas. Son
+  // los cuatro estilos que ofrece Discord (no se puede elegir un color propio);
+  // la fila de abajo, que es de herramientas, va toda en gris para no competir.
   const statusButtons: ButtonSpec[] = [
     {
       customId: "yes",
@@ -1169,7 +1172,7 @@ export function buildEventSignupActionRows(
       disableWhenClosed: true,
       emoji: "⏰",
       label: "Tarde",
-      style: 2,
+      style: 1,
     },
     {
       customId: "bench",
@@ -1183,18 +1186,22 @@ export function buildEventSignupActionRows(
       disableWhenClosed: true,
       emoji: "❌",
       label: "No asisto",
-      style: 2,
+      style: 4,
     },
   ];
+  // Los botones de "registro" van en gris (Secondary) a propósito: Discord sólo
+  // tiene cuatro estilos (azul, gris, verde y rojo) y no acepta un color propio,
+  // así que el único recurso es repartirlos por significado. Verde = vas, rojo =
+  // no vas / te vas, y todo lo que es herramienta (estos dos más "Resetear")
+  // queda gris para que no compita con los estados.
   const actionButtons: ButtonSpec[] = [
     {
       customId: "pick",
       disableWhenClosed: true,
       emoji: "⚙️",
       label: `${classLabel} y ${specLabel}`,
-      style: 1,
+      style: 2,
     },
-    // Personaje con color (Primary) para que no quede gris entre los demás.
     // Solo en juegos con personaje (se apaga desde la config de roles).
     ...(characterEnabled
       ? [
@@ -1203,7 +1210,7 @@ export function buildEventSignupActionRows(
             disableWhenClosed: true,
             emoji: "✏️",
             label: "Personaje",
-            style: 1,
+            style: 2,
           },
         ]
       : []),

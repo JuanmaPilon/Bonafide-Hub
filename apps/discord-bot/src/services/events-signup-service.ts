@@ -215,18 +215,16 @@ function sameClass(left?: string | null, right?: string | null): boolean {
   return a === b;
 }
 
-// Personaje que le SIRVE para la clase que está eligiendo: el de su propia
-// inscripción (si es de esa clase) o el recordado (si también es de esa clase).
-// Cuando cambió de clase ninguno aplica: se entiende que juega otro personaje.
+// Personaje que le SIRVE para la clase que está eligiendo, según el REGISTRO
+// del jugador (`event.playerCharacter`, con su clase). No se mira el personaje
+// de la inscripción de este evento: esa fila es una copia y quedaba vieja cuando
+// el registro cambiaba, así que al volver a anotarse se reenviaba el anterior y
+// el API lo escribía de nuevo en el registro (el cambio no se podía sostener).
+// Cuando cambió de clase el registro no aplica: se entiende que juega otro PJ.
 function usableCharacter(
   event: RemoteEvent["event"] | null,
-  userId: string,
   className?: string,
 ): string | undefined {
-  const mine = event?.signups?.find((signup) => signup.userId === userId);
-  if (mine?.character && sameClass(mine.wowClass, className)) {
-    return mine.character;
-  }
   if (
     event?.playerCharacter &&
     sameClass(event.playerCharacterClass, className)
@@ -237,17 +235,16 @@ function usableCharacter(
 }
 
 // ¿Hay que pedirle el personaje ANTES de guardar la inscripción? Solo si el
-// evento lo pide y no tiene ninguno que sirva para la clase elegida (ni en este
-// evento ni recordado). En ese caso no se guarda nada hasta que lo complete.
+// evento lo pide y el registro no tiene ninguno que sirva para la clase elegida.
+// En ese caso no se guarda nada hasta que lo complete.
 function needsCharacter(
   event: RemoteEvent["event"] | null,
-  userId: string,
   className?: string,
 ): boolean {
   if (!event || event.characterEnabled === false) {
     return false;
   }
-  return !usableCharacter(event, userId, className);
+  return !usableCharacter(event, className);
 }
 
 // Inscripción que quedó esperando el personaje: el modal no puede llevar
@@ -629,14 +626,14 @@ async function handleQuickStatus(
   const needsWizard =
     status === "yes" || status === "bench" || status === "late";
 
-  // Lo que ya sabemos del jugador: su inscripción en ESTE evento o, si es la
-  // primera vez que toca este evento, cómo se anotó la última vez (ficha del
-  // roster o última inscripción del mismo juego). Así el estado directo no le
-  // vuelve a pedir clase y spec en cada raid; para cambiarlas está el botón
+  // Lo que ya sabemos del jugador sale del REGISTRO (ficha del roster o última
+  // inscripción del mismo juego, lo que arma el API), no de la inscripción de
+  // este evento: esa fila es una copia y si el registro cambió, la copia vieja
+  // volvía a ganar y el cambio no se sostenía. Para cambiarlas está el botón
   // "Clase y spec", que abre el asistente.
-  const knownClass = mine?.wowClass ?? event.playerClass ?? undefined;
-  const knownSpec = mine?.spec ?? event.playerSpec ?? undefined;
-  const knownRole = mine?.role ?? event.playerRole ?? undefined;
+  const knownClass = event.playerClass ?? mine?.wowClass ?? undefined;
+  const knownSpec = event.playerSpec ?? mine?.spec ?? undefined;
+  const knownRole = event.playerRole ?? mine?.role ?? undefined;
 
   if (needsWizard && !knownClass) {
     await startRoleWizard(interaction, guildId, eventId, status);
@@ -647,7 +644,7 @@ async function handleQuickStatus(
   // todavía; se lo pedimos con el modal (obligatorio) y la inscripción se
   // completa cuando lo envía. Solo para los estados que van al roster: quien
   // marca "no asisto" no necesita personaje.
-  if (needsWizard && needsCharacter(event, userId, knownClass)) {
+  if (needsWizard && needsCharacter(event, knownClass)) {
     pendingSignups.set(pendingKey(userId, eventId), {
       className: knownClass,
       role: knownRole,
@@ -658,8 +655,10 @@ async function handleQuickStatus(
     return;
   }
 
+  // Sin `character`: el API lo resuelve con el registro del jugador y anula la
+  // copia de este evento si el registro ya no tiene uno. Mandarlo desde acá era
+  // lo que reescribía el personaje viejo.
   const result = await putSignup({
-    character: usableCharacter(event, userId, knownClass),
     guildId,
     eventId,
     role: knownRole,
@@ -721,10 +720,9 @@ export async function handleEventSignupInteraction(
     if (!selectRow) {
       // El rol no tiene clases/specs en el catálogo (plantilla de encuesta, o
       // un juego con los campeones todavía sin cargar): se anota solo con el
-      // rol, sin pedir clase ni personaje.
-      const mine = event?.signups?.find((signup) => signup.userId === userId);
+      // rol. Sin `character`: el API hereda el del registro (o lo anula si ya
+      // no tiene), así no se reescribe uno viejo desde la copia del evento.
       const result = await putSignup({
-        character: mine?.character,
         guildId,
         eventId,
         role: roleKey,
@@ -773,13 +771,10 @@ export async function handleEventSignupInteraction(
     // El catálogo del juego del evento es el que valida la spec que eligió.
     const context = await fetchSignupContext(guildId, event?.game);
 
-    const mine = event?.signups?.find((signup) => signup.userId === userId);
-
     // El evento pide personaje y el jugador no tiene ninguno para la clase que
-    // acaba de elegir (ni en este evento ni recordado de la misma clase): NO
-    // guardamos todavía. Se lo pedimos con el modal (obligatorio) y la
-    // inscripción se completa cuando lo envía.
-    if (needsCharacter(event, userId, className)) {
+    // acaba de elegir: NO guardamos todavía. Se lo pedimos con el modal
+    // (obligatorio) y la inscripción se completa cuando lo envía.
+    if (needsCharacter(event, className)) {
       pendingSignups.set(pendingKey(userId, eventId), {
         className,
         role,
@@ -790,8 +785,10 @@ export async function handleEventSignupInteraction(
       return;
     }
 
+    // Sin `character`: el API hereda el del registro para ESTA clase. Mandar el
+    // de la inscripción reenviaba el de la clase anterior, que el API guardaba
+    // como si fuera de la nueva.
     const result = await putSignup({
-      character: mine?.character,
       guildId,
       eventId,
       role,
@@ -823,16 +820,19 @@ export async function handleEventSignupInteraction(
       return;
     }
     const event = await fetchEvent(guildId, eventId, userId);
+    // La clase para la que hay que precargar sale del registro (lo que el API
+    // resolvió como "con qué se anota ahora"), no de la copia del evento.
+    const className =
+      event?.playerClass ??
+      event?.signups?.find((signup) => signup.userId === userId)?.wowClass ??
+      undefined;
     await openCharacterModal(interaction, eventId, {
       // Si el evento pide personaje, el campo es obligatorio (para olvidarlo
       // está el botón "Resetear registro").
       required: event?.characterEnabled !== false,
       // Solo se precarga el personaje si sirve para la clase con la que está
       // anotado (si no, es de otro PJ y se muestra vacío).
-      value: (() => {
-        const mine = event?.signups?.find((signup) => signup.userId === userId);
-        return usableCharacter(event, userId, mine?.wowClass);
-      })(),
+      value: usableCharacter(event, className),
     });
     return;
   }
