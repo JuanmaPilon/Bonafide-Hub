@@ -20,6 +20,9 @@ import {
   Calendar,
   CalendarDots,
   CardsThree,
+  CaretDown,
+  CaretUp,
+  CaretUpDown,
   ChatCircleDots,
   Clock,
   ClockCounterClockwise,
@@ -2008,6 +2011,105 @@ function sortByOrder<T>(
     const diff = time(dateOf(a)) - time(dateOf(b));
     return order === "oldest" ? diff : -diff;
   });
+}
+
+// Ranking del dashboard por columna. El `#` es el puesto de XP y no cambia al
+// ordenar por otra cosa: es el que decide el podio, así que mirar quién manda
+// más mensajes no le mueve la placa a nadie.
+type LeaderboardSortKey =
+  | "level"
+  | "messages"
+  | "rank"
+  | "user"
+  | "voice"
+  | "xp";
+
+type LeaderboardSort = {
+  direction: "asc" | "desc";
+  key: LeaderboardSortKey;
+};
+
+// Arranca en nivel: los números de mayor a menor y el nombre de A a Z, que es
+// como se lee cada columna.
+const LEADERBOARD_SORT_START: Record<LeaderboardSortKey, "asc" | "desc"> = {
+  level: "desc",
+  messages: "desc",
+  rank: "asc",
+  user: "asc",
+  voice: "desc",
+  xp: "desc",
+};
+
+const LEADERBOARD_DEFAULT_SORT: LeaderboardSort = { direction: "desc", key: "level" };
+
+function leaderboardName(entry: LeaderboardEntry): string {
+  return entry.nickname || entry.username || `@${entry.userId}`;
+}
+
+function leaderboardSortValue(
+  entry: LeaderboardEntry,
+  key: LeaderboardSortKey,
+): number | string {
+  switch (key) {
+    case "user":
+      return leaderboardName(entry).toLocaleLowerCase("es");
+    case "level":
+      return entry.level;
+    case "messages":
+      return entry.messageCount;
+    case "rank":
+      return entry.rank;
+    case "voice":
+      return entry.voiceMinutes;
+    case "xp":
+      return entry.xp;
+  }
+}
+
+function sortLeaderboard(
+  entries: LeaderboardEntry[],
+  sort: LeaderboardSort,
+): LeaderboardEntry[] {
+  const factor = sort.direction === "asc" ? 1 : -1;
+  return [...entries].sort((left, right) => {
+    const a = leaderboardSortValue(left, sort.key);
+    const b = leaderboardSortValue(right, sort.key);
+    const diff =
+      typeof a === "number" && typeof b === "number"
+        ? a - b
+        : String(a).localeCompare(String(b), "es");
+    // El puesto cierra todos los empates, así el orden es siempre el mismo
+    // aunque la lista llegue en otro orden.
+    return diff !== 0 ? diff * factor : left.rank - right.rank;
+  });
+}
+
+// Encabezado ordenable: el botón hereda la tipografía del `th` para que siga
+// leyéndose como encabezado y sólo suma el caret.
+function LeaderboardHeader({
+  active,
+  direction,
+  label,
+  onSort,
+}: {
+  active: boolean;
+  direction: "asc" | "desc";
+  label: string;
+  onSort: () => void;
+}) {
+  const Icon = active ? (direction === "asc" ? CaretUp : CaretDown) : CaretUpDown;
+  return (
+    <th aria-sort={active ? (direction === "asc" ? "ascending" : "descending") : "none"}>
+      <button
+        className={`leaderboard-sort${active ? " leaderboard-sort--active" : ""}`}
+        onClick={onSort}
+        type="button"
+      >
+        {label}
+        <Icon aria-hidden="true" weight="bold" />
+      </button>
+    </th>
+  );
 }
 
 // Buscador + selector de orden. Los chips de etiqueta van como children, para
@@ -9124,6 +9226,9 @@ function App() {
   const [karutaAlbumSearch, setKarutaAlbumSearch] = useState("");
   const [karutaAlbumOrder, setKarutaAlbumOrder] = useState<ListOrder>("newest");
   const [leaderboardSearch, setLeaderboardSearch] = useState("");
+  const [leaderboardSort, setLeaderboardSort] = useState<LeaderboardSort>(
+    LEADERBOARD_DEFAULT_SORT,
+  );
 
   // Cuántas cartas hay de cada rareza (para los chips del filtro). Se calcula
   // con la misma función que dibuja cada tarjeta, así nunca se desincroniza.
@@ -9564,17 +9669,31 @@ function App() {
     [auditLogs, auditOrder, auditSearch],
   );
 
-  // Ranking de XP: buscador por nombre (el orden lo da el propio ranking).
+  // Ranking de XP: buscador por nombre y orden por columna (arranca en nivel).
   const visibleLeaderboard = useMemo(
     () =>
-      leaderboard.filter((entry) =>
-        matchesSearch(
-          `${entry.nickname ?? ""} ${entry.username ?? ""}`,
-          leaderboardSearch,
+      sortLeaderboard(
+        leaderboard.filter((entry) =>
+          matchesSearch(
+            `${entry.nickname ?? ""} ${entry.username ?? ""}`,
+            leaderboardSearch,
+          ),
         ),
+        leaderboardSort,
       ),
-    [leaderboard, leaderboardSearch],
+    [leaderboard, leaderboardSearch, leaderboardSort],
   );
+
+  const toggleLeaderboardSort = useCallback((key: LeaderboardSortKey) => {
+    setLeaderboardSort((current) =>
+      current.key === key
+        ? {
+            direction: current.direction === "asc" ? "desc" : "asc",
+            key,
+          }
+        : { direction: LEADERBOARD_SORT_START[key], key },
+    );
+  }, []);
 
   // Etiquetas usadas en los comunicados del tablero (alimentan el filtro).
   const boardTagOptions = useMemo(
@@ -13855,12 +13974,42 @@ function App() {
                       <table className="leaderboard-table">
                         <thead>
                           <tr>
-                            <th>#</th>
-                            <th>Usuario</th>
-                            <th>Nivel</th>
-                            <th>XP</th>
-                            <th>Mensajes</th>
-                            <th>Min. voz</th>
+                            <LeaderboardHeader
+                              active={leaderboardSort.key === "rank"}
+                              direction={leaderboardSort.direction}
+                              label="#"
+                              onSort={() => toggleLeaderboardSort("rank")}
+                            />
+                            <LeaderboardHeader
+                              active={leaderboardSort.key === "user"}
+                              direction={leaderboardSort.direction}
+                              label="Usuario"
+                              onSort={() => toggleLeaderboardSort("user")}
+                            />
+                            <LeaderboardHeader
+                              active={leaderboardSort.key === "level"}
+                              direction={leaderboardSort.direction}
+                              label="Nivel"
+                              onSort={() => toggleLeaderboardSort("level")}
+                            />
+                            <LeaderboardHeader
+                              active={leaderboardSort.key === "xp"}
+                              direction={leaderboardSort.direction}
+                              label="XP"
+                              onSort={() => toggleLeaderboardSort("xp")}
+                            />
+                            <LeaderboardHeader
+                              active={leaderboardSort.key === "messages"}
+                              direction={leaderboardSort.direction}
+                              label="Mensajes"
+                              onSort={() => toggleLeaderboardSort("messages")}
+                            />
+                            <LeaderboardHeader
+                              active={leaderboardSort.key === "voice"}
+                              direction={leaderboardSort.direction}
+                              label="Min. voz"
+                              onSort={() => toggleLeaderboardSort("voice")}
+                            />
                           </tr>
                         </thead>
                         <tbody>

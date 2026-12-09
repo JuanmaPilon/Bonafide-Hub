@@ -969,6 +969,22 @@ como un "seleccionado" (y sólo pasaba ahí: a las filas MVP las reglas del hove
 común no las tocan). Ahora el hover es sólo el tinte redondeado, igual en toda la
 tabla.
 
+**El ranking se ordena desde las cabeceras.** Cada columna ordena al clickearla
+(y con Enter, porque el encabezado es un botón) y el segundo click invierte el
+sentido. Arranca en **nivel descendente**; las columnas de números arrancan de
+mayor a menor y la de nombres de A a Z, que es como se lee cada una. Los empates
+los cierra el puesto de XP, así el orden es siempre el mismo.
+
+Lo que **no** cambia es el `#`: es el puesto de XP, el mismo que decide el podio,
+así que ordenar por mensajes no renumera la tabla ni le mueve la placa a nadie
+(el número y la placa viajan juntos). Es a propósito: si el `#` fuera la posición
+en pantalla, el primer puesto de "más minutos de voz" mostraría un 1 con la placa
+del 40.
+
+En el celular quedan tres columnas (`#`, usuario y nivel) y las tres ordenan. El
+encabezado no lleva `padding`: lo pone el botón que ocupa la celda entera, así
+toda la columna es clickeable y el texto sigue alineado con el de las filas.
+
 **Los avisos van por tabla, no por el sync.** Cada baja de rango, cada
 expulsión y cada aviso al miembro deja una fila en `xp_decay_notices` (una por
 persona: un barrido con 12 bajas genera 12 mensajes, no una lista) y el bot las
