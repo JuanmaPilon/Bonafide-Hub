@@ -197,6 +197,28 @@ el chip neutro: los cinco usan el mismo lenguaje —tenue → sólido con ✓—
 "sin filtro" se lee como un estado y no como un chip de otra familia. La fila de
 **Rol** sigue con chips neutros porque sus opciones son texto, no estados.
 
+**La regla es del hub, no del roster.** Donde una fila de chips mezcla colores,
+"Todos" y "Sin X" no pueden ser chips neutros: se marcarían distinto que sus
+vecinos. Por eso existen dos constantes y un componente compartidos
+(`AllFilterChip` con `FILTER_ALL_COLOR`, y `ColorFilterChip` con
+`FILTER_NONE_COLOR`) que usan los estados del roster, las etiquetas de
+**Comunicados**, las de **Eventos** y los filtros del modal de asistencias:
+
+| Chip | Color | Dónde |
+|---|---|---|
+| Todos / sin filtro | `#b2bdd8` (el gris del texto) | todas las filas de chips de color |
+| Sin etiqueta / Sin asignar | `#869ed6` (azul grisáceo) | etiquetas y estados del roster |
+
+Los dos son *estados*, no etiquetas con color propio, y por eso se llenan con el
+color pleno y el ✓ igual que los demás. El azul grisáceo para "sin X" mantiene
+la misma idea en todos los módulos: la ausencia de una cosa se ve igual en
+cualquier lado.
+
+En el modal de asistencias el estado por defecto es "Faltan" encendido y "Todos"
+apagado, y al limpiar el filtro queda **sólo "Todos"** encendido. Antes los tres
+grupos se pintaban sólidos a la vez, que se leía como "está todo elegido" cuando
+en realidad no había ningún filtro.
+
 Los chips de color tienen una trampa de especificidad en el tema claro: la regla
 que sube el tinte al 34 % (`:root[data-theme="light"] .event-filter-chip--color`)
 también alcanzaba al chip **seleccionado**, y como `:root` + atributo + clase

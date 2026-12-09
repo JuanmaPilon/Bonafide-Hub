@@ -1979,12 +1979,6 @@ const ROSTER_STATUS_FILTERS: Array<{
   { color: "#869ed6", key: "unassigned", label: "Sin asignar" },
 ];
 
-// El "Todos" de los estados es un chip de color más, con el gris del texto: la
-// fila entera usa el mismo lenguaje (tenue → sólido + ✓) y "sin filtro" se lee
-// como un estado, no como un chip de otra familia. Necesita hex porque los
-// tintes se calculan en JS, igual que los colores de los estados.
-const ROSTER_ALL_FILTER_COLOR = "#b2bdd8";
-
 function rosterStatusLabel(key: string | null): string | null {
   if (!key) {
     return null;
@@ -2305,6 +2299,36 @@ function ColorFilterChip({
       {active ? "✓ " : ""}
       {label}
     </button>
+  );
+}
+
+// Los dos chips "de estado" que acompañan a un grupo de chips de color: "Todos"
+// (sin filtro) y "Sin X" (registros sin esa cosa). Toman los mismos dos grises
+// de los estados del roster —el del texto y el de "Sin asignar"—, así la misma
+// idea se ve igual en todos los módulos: no son etiquetas con color propio, son
+// estados, y por eso se marcan con relleno y ✓ como el resto.
+const FILTER_ALL_COLOR = "#b2bdd8";
+const FILTER_NONE_COLOR = "#869ed6";
+
+// "Todos": el chip que limpia el filtro. Donde la fila es de chips de color va
+// con el gris de arriba; nunca neutro, porque entre chips de color se leía como
+// un botón de otra familia.
+function AllFilterChip({
+  active,
+  label = "Todos",
+  onToggle,
+}: {
+  active: boolean;
+  label?: string;
+  onToggle: () => void;
+}) {
+  return (
+    <ColorFilterChip
+      active={active}
+      color={FILTER_ALL_COLOR}
+      label={label}
+      onToggle={onToggle}
+    />
   );
 }
 
@@ -3976,10 +4000,8 @@ function RosterSection({
         <div className="roster-filter-chips">
           <div className="roster-filter-group">
             <span className="roster-filter-label">Estado</span>
-            <ColorFilterChip
+            <AllFilterChip
               active={statusFilter.length === 0}
-              color={ROSTER_ALL_FILTER_COLOR}
-              label="Todos"
               onToggle={() => setStatusFilter([])}
             />
             {ROSTER_STATUS_FILTERS.map((status) => (
@@ -6083,27 +6105,24 @@ function EventCard({
               <>
                 {/* Filtros del roster: se combinan entre sí y arrancan en
                     "Faltan" (a quién hay que ir a buscar). Sin ninguno
-                    seleccionado se ven los tres grupos. */}
+                    seleccionado se ven los tres grupos, y ahí el único chip
+                    encendido es "Todos": con los tres grupos sólidos a la vez
+                    la fila decía "está todo elegido" cuando en realidad no hay
+                    filtro. */}
                 <div className="event-filter-chips">
                   {ROSTER_MODAL_FILTERS.map((entry) => (
                     <ColorFilterChip
-                      active={
-                        rosterFilters.length === 0 ||
-                        rosterFilters.includes(entry.key)
-                      }
+                      active={rosterFilters.includes(entry.key)}
                       color={entry.color}
                       key={entry.key}
                       label={`${entry.emoji} ${entry.label} ${entry.count(roster, confirmedSignups.length, benchSignups.length)}`}
                       onToggle={() => toggleRosterFilter(entry.key)}
                     />
                   ))}
-                  <button
-                    className={`event-filter-chip${rosterFilters.length === 0 ? " active" : ""}`}
-                    onClick={() => setRosterFilters([])}
-                    type="button"
-                  >
-                    Todos
-                  </button>
+                  <AllFilterChip
+                    active={rosterFilters.length === 0}
+                    onToggle={() => setRosterFilters([])}
+                  />
                 </div>
                 <div className="roster-control">
                   {(rosterFilters.length === 0 ||
@@ -16071,13 +16090,10 @@ function App() {
                         />
                       </div>
                       <div className="event-tag-filter">
-                        <button
-                          className={`event-filter-chip${comunicadoTagFilter.length === 0 ? " active" : ""}`}
-                          onClick={() => setComunicadoTagFilter([])}
-                          type="button"
-                        >
-                          Todos
-                        </button>
+                        <AllFilterChip
+                          active={comunicadoTagFilter.length === 0}
+                          onToggle={() => setComunicadoTagFilter([])}
+                        />
                         {boardTagOptions.map((tag) => {
                           const key = tag.label.toLowerCase();
                           return (
@@ -16099,9 +16115,11 @@ function App() {
                         {[...published, ...draftComunicados].some(
                           (comm) => (comm.tags ?? []).length === 0,
                         ) ? (
-                          <button
-                            className={`event-filter-chip${comunicadoTagFilter.includes(EVENT_TAG_NONE) ? " active" : ""}`}
-                            onClick={() =>
+                          <ColorFilterChip
+                            active={comunicadoTagFilter.includes(EVENT_TAG_NONE)}
+                            color={FILTER_NONE_COLOR}
+                            label="Sin etiqueta"
+                            onToggle={() =>
                               setComunicadoTagFilter((current) =>
                                 current.includes(EVENT_TAG_NONE)
                                   ? current.filter(
@@ -16110,10 +16128,7 @@ function App() {
                                   : [...current, EVENT_TAG_NONE],
                               )
                             }
-                            type="button"
-                          >
-                            Sin etiqueta
-                          </button>
+                          />
                         ) : null}
                       </div>
                       {visiblePublished.length === 0 &&
@@ -17176,13 +17191,10 @@ function App() {
                       </div>
                       {activeTagOptions.length > 0 || untaggedEvents > 0 ? (
                         <div className="event-tag-filter">
-                          <button
-                            className={`event-filter-chip${eventTagFilter.length === 0 ? " active" : ""}`}
-                            onClick={() => setEventTagFilter([])}
-                            type="button"
-                          >
-                            Todos
-                          </button>
+                          <AllFilterChip
+                            active={eventTagFilter.length === 0}
+                            onToggle={() => setEventTagFilter([])}
+                          />
                           {activeTagOptions.map((tag) => {
                             const key = tag.label.toLowerCase();
                             return (
@@ -17202,9 +17214,11 @@ function App() {
                             );
                           })}
                           {untaggedEvents > 0 ? (
-                            <button
-                              className={`event-filter-chip${eventTagFilter.includes(EVENT_TAG_NONE) ? " active" : ""}`}
-                              onClick={() =>
+                            <ColorFilterChip
+                              active={eventTagFilter.includes(EVENT_TAG_NONE)}
+                              color={FILTER_NONE_COLOR}
+                              label="Sin etiqueta"
+                              onToggle={() =>
                                 setEventTagFilter((current) =>
                                   current.includes(EVENT_TAG_NONE)
                                     ? current.filter(
@@ -17213,10 +17227,7 @@ function App() {
                                     : [...current, EVENT_TAG_NONE],
                                 )
                               }
-                              type="button"
-                            >
-                              Sin etiqueta
-                            </button>
+                            />
                           ) : null}
                         </div>
                       ) : null}
