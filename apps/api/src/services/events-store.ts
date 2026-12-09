@@ -1395,11 +1395,17 @@ export async function getEventPlayerProfile(
   const [saved, profile, lastSignup] = await Promise.all([
     prisma.eventPlayerProfile.findUnique({
       where: { guildId_userId: { guildId, userId } },
-      select: { character: true, wowClass: true },
+      select: {
+        character: true,
+        resetAt: true,
+        role: true,
+        spec: true,
+        wowClass: true,
+      },
     }),
     prisma.rosterProfile.findUnique({
       where: { guildId_userId: { guildId, userId } },
-      select: { className: true, game: true, specName: true },
+      select: { className: true, game: true, specName: true, updatedAt: true },
     }),
     prisma.eventSignup.findFirst({
       where: {
@@ -1409,20 +1415,41 @@ export async function getEventPlayerProfile(
         wowClass: { not: null },
       },
       orderBy: { updatedAt: "desc" },
-      select: { role: true, spec: true, wowClass: true },
+      select: { role: true, spec: true, updatedAt: true, wowClass: true },
     }),
   ]);
 
+  // Con "Resetear registro" se marca la hora: lo que sea anterior a esa marca no
+  // se usa para precargar. Así el reset se sostiene aunque el roster o una
+  // inscripción vieja todavía tengan la clase de antes.
+  const resetAt = saved?.resetAt?.getTime() ?? 0;
+  const isFresh = (date?: Date | null): boolean =>
+    Boolean(date && date.getTime() > resetAt);
+
+  // El REGISTRO manda: es la última clase/spec/rol que la persona eligió en una
+  // inscripción (asistente del bot o formulario de la web). La ficha del roster
+  // y las inscripciones son de dónde salió esa elección la primera vez, pero no
+  // pueden pisarla: si no, cambiar de PJ en un evento y volver a anotarse
+  // devolvía la clase de la ficha.
   const memory: EventPlayerMemory = {
+    role: saved?.role ?? undefined,
+    spec: saved?.spec ?? undefined,
     wowClass: saved?.wowClass?.trim() || undefined,
   };
 
-  // 1) La ficha del roster: es la clase y la spec que el miembro mantiene al
-  // día para raidear. Sólo vale si es del mismo juego que el evento.
+  // 1) Sin registro (nunca eligió o lo reseteó): la ficha del roster, que es la
+  // clase y la spec que el miembro mantiene para raidear. Sólo vale si es del
+  // mismo juego que el evento.
   const profileGame = profile?.game?.trim();
   const profileClass = profile?.className?.trim();
   const profileSpec = profile?.specName?.trim();
-  if (profileClass && profileSpec && (!game || profileGame === game)) {
+  if (
+    !memory.wowClass &&
+    profileClass &&
+    profileSpec &&
+    (!game || profileGame === game) &&
+    isFresh(profile?.updatedAt)
+  ) {
     const specs = await listRaidSpecs(guildId, game ?? profileGame);
     const row = specs.find(
       (spec) =>
@@ -1435,17 +1462,16 @@ export async function getEventPlayerProfile(
     }
   }
 
-  // 2) Sin ficha (o una spec que ya no está en el catálogo): la última
-  // inscripción del mismo juego recuerda cómo se anotó.
-  if (!memory.spec && lastSignup?.wowClass) {
+  // 2) Sin registro ni ficha (o con una spec que ya no está en el catálogo): la
+  // última inscripción del mismo juego, si es posterior al reset.
+  if (!memory.spec && lastSignup?.wowClass && isFresh(lastSignup.updatedAt)) {
     memory.wowClass = lastSignup.wowClass;
     memory.role = lastSignup.role ?? undefined;
     memory.spec = lastSignup.spec ?? undefined;
   }
 
   // El personaje recordado sólo sirve para la clase con la que se anotó: si el
-  // jugador cambió de clase (o la ficha dice otra) juega otro PJ y el bot se lo
-  // vuelve a pedir.
+  // jugador cambió de clase juega otro PJ y el bot se lo vuelve a pedir.
   if (sameClass(saved?.wowClass, memory.wowClass)) {
     memory.character = saved?.character?.trim() || undefined;
   }
@@ -1473,6 +1499,42 @@ async function setEventPlayerCharacter(
   });
 }
 
+// Guarda la clase/spec/rol elegidos (el asistente del bot o el formulario de la
+// web). Es la elección explícita que después precarga el resto de los eventos:
+// por eso se guarda aunque no haya personaje, y por eso sobrevive a "Quitar
+// inscripción" (que borra la fila del evento, no la memoria).
+async function setEventPlayerChoice(
+  guildId: string,
+  userId: string,
+  choice: { role?: string; spec?: string; wowClass: string },
+): Promise<void> {
+  const existing = await prisma.eventPlayerProfile.findUnique({
+    where: { guildId_userId: { guildId, userId } },
+    select: { wowClass: true },
+  });
+  const storedClass = existing?.wowClass?.trim();
+  // Si cambió de clase, el personaje guardado era de la otra y se olvida: si no,
+  // el nombre viejo se ofrecería como PJ de la clase nueva.
+  const classChanged = Boolean(storedClass && !sameClass(storedClass, choice.wowClass));
+  await prisma.eventPlayerProfile.upsert({
+    where: { guildId_userId: { guildId, userId } },
+    create: {
+      character: null,
+      guildId,
+      role: choice.role ?? null,
+      spec: choice.spec ?? null,
+      userId,
+      wowClass: choice.wowClass,
+    },
+    update: {
+      ...(classChanged ? { character: null } : {}),
+      role: choice.role ?? null,
+      spec: choice.spec ?? null,
+      wowClass: choice.wowClass,
+    },
+  });
+}
+
 // Upsert de la inscripción del usuario actual. Devuelve la inscripción.
 // El personaje se recuerda por jugador (es el REGISTRO): si no viene en el
 // request se hereda el último que usó, con la clase elegida, y si el registro ya
@@ -1491,6 +1553,19 @@ export async function upsertSignup(input: {
   username: string;
   wowClass?: string;
 }): Promise<EventSignup> {
+  // La clase/spec/rol que llegan en este PUT son una elección explícita (el
+  // asistente del bot o el formulario de la web), así que se guardan en el
+  // registro: es lo que precarga la próxima inscripción incluso si después se
+  // quita la inscripción de este evento. Va antes del personaje porque, si la
+  // clase cambió, invalida el PJ que había.
+  if (input.wowClass?.trim()) {
+    await setEventPlayerChoice(input.guildId, input.userId, {
+      role: input.role,
+      spec: input.spec,
+      wowClass: input.wowClass.trim(),
+    });
+  }
+
   const providedCharacter = input.character?.trim();
   let character: string | null;
   if (providedCharacter) {
@@ -1505,11 +1580,12 @@ export async function upsertSignup(input: {
       input.wowClass,
     );
   } else if (input.character !== undefined) {
-    // Lo vaciaron a propósito: se olvida el personaje. No se mira la
-    // inscripción de este evento (antes, si esa fila todavía no tenía
-    // personaje, el "olvidalo" no hacía nada y el recordado volvía).
+    // Lo vaciaron a propósito: se olvida el personaje (la clase y la spec
+    // quedan: eso se borra con "Resetear registro"). No se mira la inscripción
+    // de este evento, porque si esa fila todavía no tenía personaje el
+    // "olvidalo" no hacía nada y el recordado volvía.
     character = null;
-    await setEventPlayerCharacter(input.guildId, input.userId, null, null);
+    await setEventPlayerCharacter(input.guildId, input.userId, null);
   } else {
     // No lo mandaron: heredamos el del registro para ESA MISMA clase. Si el
     // registro ya no tiene personaje (se borró o es de otra clase) queda null,
@@ -1711,7 +1787,30 @@ export async function resetSignup(
   userId: string,
 ): Promise<boolean> {
   const deleted = await deleteSignup(guildId, eventId, userId);
-  await setEventPlayerCharacter(guildId, userId, null, null);
+  // Se olvida TODO el registro (personaje, clase, spec y rol) y se deja la hora:
+  // lo anterior a esta marca —la ficha del roster y las inscripciones viejas— no
+  // se vuelve a usar para precargar, así el bot pregunta de nuevo en vez de
+  // devolver la clase que la persona acaba de borrar.
+  const resetAt = new Date();
+  await prisma.eventPlayerProfile.upsert({
+    where: { guildId_userId: { guildId, userId } },
+    create: {
+      character: null,
+      guildId,
+      resetAt,
+      role: null,
+      spec: null,
+      userId,
+      wowClass: null,
+    },
+    update: {
+      character: null,
+      resetAt,
+      role: null,
+      spec: null,
+      wowClass: null,
+    },
+  });
   return deleted;
 }
 

@@ -441,6 +441,13 @@ model EventPlayerProfile {
   userId    String
   character String?
   wowClass  String?
+  // Última clase/spec/rol elegidos en una inscripción (el REGISTRO): es lo que
+  // precarga las próximas, por encima de la ficha del roster.
+  role      String?
+  spec      String?
+  // Cuándo se usó "Resetear registro": lo anterior a esta marca (ficha,
+  // inscripciones viejas) no se usa para precargar.
+  resetAt   DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

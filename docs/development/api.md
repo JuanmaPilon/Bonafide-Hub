@@ -1648,13 +1648,22 @@ Auth: header `x-bot-token` == `BOT_API_TOKEN`.
 > **Merge selectivo en el PUT de config**: el bot no conoce todos los campos que administra el hub (módulos, sugerencias, permisos de staff, logs de raid). El PUT interno **solo fusiona los campos propios del bot** (`temporaryVoiceChannelIds`, canales del loro, `defaultRoleId`, `musicRoleIds`, etc.) sobre la config actual. Los campos del hub se preservan y el bot nunca los resetea.
 
 **El registro del jugador es la única fuente.** En la inscripción hay dos capas:
-el **registro** (`event_player_profiles`: personaje + su clase, más la ficha del
-roster o la última inscripción para clase/spec/rol) y la **copia** de cada evento
-(`event_signups.character`, `spec`, `wowClass`). La copia manda sólo mientras el
-registro no cambie: cuando alguien cambia o borra su personaje, el registro gana
-y la copia se corrige sola en la próxima anotación.
+el **registro** (`event_player_profiles`: personaje + clase, más `role` y `spec`
+de la última elección) y la **copia** de cada evento (`event_signups.character`,
+`spec`, `wowClass`). La copia manda sólo mientras el registro no cambie: cuando
+alguien cambia o borra su personaje, el registro gana y la copia se corrige sola
+en la próxima anotación.
 
-Eso obligó a dos reglas:
+El registro se llena con cada **elección explícita** (el asistente del bot o el
+formulario de la web guardan clase/spec/rol aunque no haya personaje). La ficha
+del roster y las inscripciones viejas son sólo de dónde salió esa elección la
+primera vez: no la pueden pisar, o cambiar de PJ en un evento y volver a anotarse
+devolvía la clase de la ficha. Quitar la inscripción **no** borra el registro
+(es lo que hace que reanotarse recuerde lo último elegido); para olvidarlo está
+"Resetear registro", que además deja `resetAt` para que lo anterior a esa marca
+(ficha incluida) no se use para precargar.
+
+Eso obligó a tres reglas:
 
 1. **El bot no manda el personaje** en los clicks de estado ni en el asistente:
    manda clase/spec/rol y deja que el API lo resuelva. Antes reenviaba el de la
@@ -1663,11 +1672,14 @@ Eso obligó a dos reglas:
    El personaje sólo viaja cuando el jugador lo escribe (modal) o lo edita el
    staff.
 2. **Olvidar siempre se sostiene:** un `character` vacío en el PUT borra el
-   registro sin mirar lo que tuviera la copia (antes, si esa fila todavía no
-   tenía personaje, el "olvidalo" no hacía nada y el recordado volvía). Y guardar
-   un personaje sin clase conserva la clase que ya tenía el registro, en vez de
-   dejarla en `null` (con `null` el chequeo de "es de esta clase" aprobaba
-   cualquier clase y el PJ viejo servía para todas).
+   personaje del registro sin mirar lo que tuviera la copia (antes, si esa fila
+   todavía no tenía personaje, el "olvidalo" no hacía nada y el recordado
+   volvía). Y guardar un personaje sin clase conserva la clase que ya tenía el
+   registro, en vez de dejarla en `null` (con `null` el chequeo de "es de esta
+   clase" aprobaba cualquier clase y el PJ viejo servía para todas).
+3. **Cambiar de clase invalida el personaje:** si la clase elegida es distinta de
+   la guardada, el `character` se borra (era de la otra) y el bot pide el nuevo.
+   Si no, un DH que se anota como DK arrastraba el nombre del DH.
 
 **Colores de los botones del aviso.** Discord sólo ofrece cuatro estilos
 (azul, gris, verde y rojo) y no acepta un color propio, así que se reparten por
