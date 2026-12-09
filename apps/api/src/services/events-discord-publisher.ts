@@ -1156,9 +1156,10 @@ export function buildEventSignupActionRows(
   const characterEnabled = options?.characterEnabled !== false;
   // disableWhenClosed: los botones de inscripción se grisan al cerrar; el de
   // "Quitar inscripción" sigue activo (sirve para avisar que no vas).
-  // Colores: verde = vas, azul = llegás tarde, gris = bench, rojo = no vas. Son
-  // los cuatro estilos que ofrece Discord (no se puede elegir un color propio);
-  // la fila de abajo, que es de herramientas, va toda en gris para no competir.
+  // Colores: verde = vas, azul = vas con condiciones (tarde o bench), rojo = no
+  // vas. Son los estilos que ofrece Discord (no se puede elegir un color
+  // propio); la fila de abajo, que es de herramientas, va toda en gris para no
+  // competir.
   const statusButtons: ButtonSpec[] = [
     {
       customId: "yes",
@@ -1179,7 +1180,7 @@ export function buildEventSignupActionRows(
       disableWhenClosed: true,
       emoji: "🪑",
       label: "Bench",
-      style: 2,
+      style: 1,
     },
     {
       customId: "no",

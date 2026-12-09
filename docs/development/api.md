@@ -1671,10 +1671,10 @@ Eso obligó a dos reglas:
 
 **Colores de los botones del aviso.** Discord sólo ofrece cuatro estilos
 (azul, gris, verde y rojo) y no acepta un color propio, así que se reparten por
-significado: la fila de estados va verde (Asistir), azul (Tarde), gris (Bench) y
-rojo (No asisto); la de herramientas —Clase y spec, Personaje, Resetear
-registro— va toda en gris y "Quitar inscripción" en rojo. Así el registro no
-compite con los estados.
+significado: la fila de estados va verde (Asistir), azul (Tarde y Bench: vas,
+pero con condiciones) y rojo (No asisto); la de herramientas —Clase y spec,
+Personaje, Resetear registro— va toda en gris y "Quitar inscripción" en rojo.
+Así el registro no compite con los estados.
 
 ## 5. Auditoría
 
