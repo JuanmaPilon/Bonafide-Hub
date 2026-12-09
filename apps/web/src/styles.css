@@ -6913,7 +6913,10 @@ select.list-order {
     outline-color 0.15s ease-out;
 }
 
-:root[data-theme="light"] .event-filter-chip--color {
+/* Se aplica sólo al chip sin seleccionar: con la regla amplia el 34% le ganaba
+   por especificidad al `.active` (que llena con el color pleno) y en claro un
+   chip seleccionado quedaba con el tinte pálido y el texto blanco encima. */
+:root[data-theme="light"] .event-filter-chip--color:not(.active) {
   background: var(--chip-tint-strong, var(--chip-tint));
 }
 

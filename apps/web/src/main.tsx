@@ -1979,6 +1979,12 @@ const ROSTER_STATUS_FILTERS: Array<{
   { color: "#869ed6", key: "unassigned", label: "Sin asignar" },
 ];
 
+// El "Todos" de los estados es un chip de color más, con el gris del texto: la
+// fila entera usa el mismo lenguaje (tenue → sólido + ✓) y "sin filtro" se lee
+// como un estado, no como un chip de otra familia. Necesita hex porque los
+// tintes se calculan en JS, igual que los colores de los estados.
+const ROSTER_ALL_FILTER_COLOR = "#b2bdd8";
+
 function rosterStatusLabel(key: string | null): string | null {
   if (!key) {
     return null;
@@ -3970,13 +3976,12 @@ function RosterSection({
         <div className="roster-filter-chips">
           <div className="roster-filter-group">
             <span className="roster-filter-label">Estado</span>
-            <button
-              className={`event-filter-chip${statusFilter.length === 0 ? " active" : ""}`}
-              onClick={() => setStatusFilter([])}
-              type="button"
-            >
-              Todos
-            </button>
+            <ColorFilterChip
+              active={statusFilter.length === 0}
+              color={ROSTER_ALL_FILTER_COLOR}
+              label="Todos"
+              onToggle={() => setStatusFilter([])}
+            />
             {ROSTER_STATUS_FILTERS.map((status) => (
               <ColorFilterChip
                 active={statusFilter.includes(status.key)}

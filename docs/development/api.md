@@ -192,6 +192,17 @@ El color de cada estado sale de su clave (`raid`, `bench`, `inactive`,
 `unassigned`) en el filtro, en el badge de la tarjeta y en el menú, así no se
 pueden desincronizar: verde, ámbar, rojo y gris.
 
+El chip **"Todos"** de esa fila es un chip de color más (gris, el del texto), no
+el chip neutro: los cinco usan el mismo lenguaje —tenue → sólido con ✓— así
+"sin filtro" se lee como un estado y no como un chip de otra familia. La fila de
+**Rol** sigue con chips neutros porque sus opciones son texto, no estados.
+
+Los chips de color tienen una trampa de especificidad en el tema claro: la regla
+que sube el tinte al 34 % (`:root[data-theme="light"] .event-filter-chip--color`)
+también alcanzaba al chip **seleccionado**, y como `:root` + atributo + clase
+pesa más que `.active`, el 34 % le ganaba al color pleno: el chip quedaba pálido
+con el texto de contraste encima. Va con `:not(.active)`.
+
 **Quién aparece en la lista:** un miembro entra al roster si tiene el rol de
 `raid`, el de `bench`, el de Raid Officer **o una ficha** (`active: true` o
 `false`). Por eso "Inactivo" (`/remove`) hace dos cosas: saca los dos roles de
