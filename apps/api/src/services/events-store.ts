@@ -1463,8 +1463,15 @@ export async function getEventPlayerProfile(
   }
 
   // 2) Sin registro ni ficha (o con una spec que ya no está en el catálogo): la
-  // última inscripción del mismo juego, si es posterior al reset.
-  if (!memory.spec && lastSignup?.wowClass && isFresh(lastSignup.updatedAt)) {
+  // última inscripción del mismo juego, si es posterior al reset. Cuando el
+  // registro ya tiene clase, la inscripción sólo completa la spec de ESA misma
+  // clase: si no, una fila vieja de otro PJ devolvía la clase cambiada.
+  if (
+    !memory.spec &&
+    lastSignup?.wowClass &&
+    isFresh(lastSignup.updatedAt) &&
+    (!memory.wowClass || sameClass(memory.wowClass, lastSignup.wowClass))
+  ) {
     memory.wowClass = lastSignup.wowClass;
     memory.role = lastSignup.role ?? undefined;
     memory.spec = lastSignup.spec ?? undefined;
