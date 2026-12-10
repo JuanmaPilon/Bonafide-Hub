@@ -670,12 +670,12 @@ const LEVEL_UP_TEMPLATES = [
   "☕ **Pausa para celebrar.**\n<@{memberId}> llegó al nivel {level}.\nEl te de Karpindomo espera por el festejo.",
   "🪙 **Moneda de Karpindomo:**\n<@{memberId}> alcanzó el nivel {level}.\nSiga acumulando, Senior.",
   "🛡️ **Guardianes del rango.**\n<@{memberId}> superó el nivel {level}.\nKarpindomo le da la bienvenida al club.",
-  "🎖️ **Ascenso de rango.**\n<@{memberId}> llegó al rango {level}.\nKarpindomo lo saluda con honor.",
-  "🏅 **Nuevo rango desbloqueado.**\n<@{memberId}> alcanzó el rango {level}.\nEl mayordomo capincho aplaude.",
-  "📯 **Toque de corneta.**\n<@{memberId}> asciende al rango {level}.\nKarpindomo rinde tributo.",
-  "🦆 **El carpincho aprueba.**\n<@{memberId}> subió de rango: {level}.\nSiga elevando el estándar.",
-  "🔔 **Campanadas de Karpindomo.**\n<@{memberId}> alcanzó el rango {level}.\nSe lo festeja como corresponde.",
-  "🫖 **Asiento reservado.**\n<@{memberId}> ganó el rango {level}.\nKarpindomo ya le guardó lugar en la mesa.",
+  "🎖️ **Ascenso de rango.**\n<@{memberId}> llegó al rango **{rank}**.\nKarpindomo lo saluda con honor.",
+  "🏅 **Nuevo rango desbloqueado.**\n<@{memberId}> alcanzó el rango **{rank}**.\nEl mayordomo capincho aplaude.",
+  "📯 **Toque de corneta.**\n<@{memberId}> asciende al rango **{rank}**.\nKarpindomo rinde tributo.",
+  "🦆 **El carpincho aprueba.**\n<@{memberId}> subió de rango: **{rank}**.\nSiga elevando el estándar.",
+  "🔔 **Campanadas de Karpindomo.**\n<@{memberId}> alcanzó el rango **{rank}**.\nSe lo festeja como corresponde.",
+  "🫖 **Asiento reservado.**\n<@{memberId}> ganó el rango **{rank}**.\nKarpindomo ya le guardó lugar en la mesa.",
   "🧉 **Ronda nueva en la mesa.**\n<@{memberId}> llegó al nivel {level}.\nKarpindomo ceba primero para el ascendido.",
   "📦 **Llegó el reconocimiento.**\n<@{memberId}> desbloqueó el nivel {level}.\nKarpindomo firma la entrega y pide propina.",
   "🧹 **Karpindomo barrió el camino.**\n<@{memberId}> avanzó al nivel {level}.\nEl piso queda limpio para el próximo salto.",
@@ -698,7 +698,11 @@ const LEVEL_UP_TEMPLATES = [
 
 let lastLevelUpTemplateIndex: number | undefined;
 
-function buildLevelUpMessage(memberId: string, level: number): string {
+function buildLevelUpMessage(
+  memberId: string,
+  level: number,
+  rankName: string,
+): string {
   const next = pickRandomTemplateAvoidingLast(
     LEVEL_UP_TEMPLATES,
     lastLevelUpTemplateIndex,
@@ -706,32 +710,56 @@ function buildLevelUpMessage(memberId: string, level: number): string {
   lastLevelUpTemplateIndex = next.index;
   return next.template
     .replace("{memberId}", memberId)
-    .replace("{level}", String(level));
+    .replace("{level}", String(level))
+    .replace("{rank}", rankName);
 }
 
-// Mismo tono que los ascensos, pero para cuando el decaimiento le saca el
-// rango. El motivo va explícito: sin eso, la pérdida se lee como un bug.
+// Descenso de rango. La frase del medio es siempre la misma —quién bajó y de qué
+// rango a cuál— y el comentario del final va corto: en el ascenso el adorno es
+// parte del festejo, acá lo único que hay que entender es qué pasó y por qué.
 const LEVEL_DOWN_TEMPLATES = [
-  "🫖 **Karpindomo deja constancia.**\n<@{memberId}> bajó del rango {fromLevel} al {toLevel}.\nLa inactividad pesa, Senior.",
-  "📉 **El registro no perdona.**\n<@{memberId}> perdió el rango {fromLevel} y queda en {toLevel}.\nKarpindomo guarda el mantel de la mesa que se dejó.",
-  "🍂 **Se apagó una vela.**\n<@{memberId}> baja de {fromLevel} a {toLevel}.\nEl salón queda un poco menos iluminado.",
-  "🛎️ **Aviso del mayordomo.**\n<@{memberId}> ya no tiene el rango {fromLevel}: quedó en {toLevel}.\nKarpindomo pregunta si vuelve pronto.",
-  "🧹 **Karpindomo barrió el rango.**\n<@{memberId}> pasa de {fromLevel} a {toLevel}.\nNo fue personal, fue inactividad.",
-  "📜 **Acta de descenso.**\n<@{memberId}> cae del rango {fromLevel} al {toLevel}.\nFirmado por el D.E.R.E.K., con resignación.",
-  "⏳ **El tiempo cobra.**\n<@{memberId}> bajó de {fromLevel} a {toLevel}.\nKarpindomo anota la ausencia en el libro.",
-  "🪑 **Se corrió la silla.**\n<@{memberId}> deja el rango {fromLevel} y se queda en {toLevel}.\nEl lugar sigue reservado por si vuelve.",
-  "🎩 **El D.E.R.E.K. informa.**\n<@{memberId}> perdió el rango {fromLevel}: ahora es {toLevel}.\nSin rencores, pero con registro.",
-  "☕ **La taza se enfrió.**\n<@{memberId}> baja de {fromLevel} a {toLevel}.\nKarpindomo sirve otra por si aparece.",
-  "🔔 **Campanada en bajada.**\n<@{memberId}> descendió de {fromLevel} a {toLevel}.\nEl mayordomo no disfruta esta parte.",
-  "🕯️ **Menos brillo en el salón.**\n<@{memberId}> pasa del rango {fromLevel} al {toLevel}.\nLas velas se cuentan solas.",
+  "📉 **Descenso de rango.**\n<@{memberId}> ha descendido de rango **{fromRank}** a **{toRank}**.\nLa inactividad pesa, Senior.",
+  "🪫 **El registro no perdona.**\n<@{memberId}> ha descendido de rango **{fromRank}** a **{toRank}**.\nNo fue personal: fue inactividad.",
+  "🍂 **Se apagó una vela.**\n<@{memberId}> ha descendido de rango **{fromRank}** a **{toRank}**.\nEl salón queda un poco menos iluminado.",
+  "🛎️ **Aviso del mayordomo.**\n<@{memberId}> ha descendido de rango **{fromRank}** a **{toRank}**.\nKarpindomo pregunta si vuelve pronto.",
+  "📜 **Acta de descenso.**\n<@{memberId}> ha descendido de rango **{fromRank}** a **{toRank}**.\nFirmado por el D.E.R.E.K.",
+  "⏳ **El tiempo cobra.**\n<@{memberId}> ha descendido de rango **{fromRank}** a **{toRank}**.\nKarpindomo anota la ausencia en el libro.",
+  "🪑 **Se corrió la silla.**\n<@{memberId}> ha descendido de rango **{fromRank}** a **{toRank}**.\nEl lugar sigue reservado por si vuelve.",
+  "🎩 **El D.E.R.E.K. informa.**\n<@{memberId}> ha descendido de rango **{fromRank}** a **{toRank}**.\nSin rencores, pero con registro.",
+  "☕ **La taza se enfrió.**\n<@{memberId}> ha descendido de rango **{fromRank}** a **{toRank}**.\nKarpindomo sirve otra por si aparece.",
+  "🔔 **Campanada en bajada.**\n<@{memberId}> ha descendido de rango **{fromRank}** a **{toRank}**.\nEl mayordomo no disfruta esta parte.",
+  "🕯️ **Menos brillo en el salón.**\n<@{memberId}> ha descendido de rango **{fromRank}** a **{toRank}**.\nLas velas se cuentan solas.",
 ] as const;
 
 let lastLevelDownTemplateIndex: number | undefined;
 
+// Traduce el NIVEL de un hito al nombre del rol que le corresponde. Los avisos
+// del decaimiento guardan el nivel (15, 30, 50) porque es lo que conoce el API;
+// el nombre vive en Discord, así que se resuelve acá una sola vez por guild.
+// `null` (bajó por debajo del primer rango) queda como "sin rango", y un hito
+// cuyo rol ya no existe cae al nivel para no inventar un nombre.
+async function createRankLabeler(
+  guild: Guild,
+): Promise<(level: number | null) => Promise<string>> {
+  const xpConfig = await fetchRemoteXpConfig(guild.id).catch(() => null);
+  const roles = await guild.roles.fetch().catch(() => null);
+  const ruleByLevel = new Map(
+    (xpConfig?.levelRoles ?? []).map((rule) => [rule.level, rule.roleId]),
+  );
+  return async (level) => {
+    if (level === null) {
+      return "sin rango";
+    }
+    const roleId = ruleByLevel.get(level);
+    const role = roleId ? roles?.get(roleId) : null;
+    return role?.name ?? `nivel ${level}`;
+  };
+}
+
 function buildLevelDownMessage(
   memberId: string,
-  fromLevel: number,
-  toLevel: number,
+  fromRank: string,
+  toRank: string,
 ): string {
   const next = pickRandomTemplateAvoidingLast(
     LEVEL_DOWN_TEMPLATES,
@@ -740,8 +768,8 @@ function buildLevelDownMessage(
   lastLevelDownTemplateIndex = next.index;
   return next.template
     .replace("{memberId}", memberId)
-    .replace("{fromLevel}", String(fromLevel))
-    .replace("{toLevel}", String(toLevel));
+    .replace("{fromRank}", fromRank)
+    .replace("{toRank}", toRank);
 }
 
 const LEVEL_EXPEL_TEMPLATES = [
@@ -822,7 +850,15 @@ async function announceLevelUp(input: {
       return;
     }
 
-    await channel.send(buildLevelUpMessage(input.userId, crossedRank.level));
+    // El nombre del rol del hito, no su nivel: "llegó al rango Uncommon" se lee
+    // solo, "llegó al rango 30" no dice nada.
+    const roles = await guild.roles.fetch().catch(() => null);
+    const rankName =
+      roles?.get(crossedRank.roleId)?.name ?? `nivel ${crossedRank.level}`;
+
+    await channel.send(
+      buildLevelUpMessage(input.userId, crossedRank.level, rankName),
+    );
   } catch (error: unknown) {
     console.warn(
       `[discord-bot] Failed to announce level up: ${getErrorMessage(error)}`,
@@ -1498,6 +1534,10 @@ async function processDecayNotices(): Promise<void> {
         PermissionFlagsBits.ManageRoles;
 
       const handled: string[] = [];
+      // Nombres de los rangos: el aviso guarda el NIVEL del hito (15, 30, 50),
+      // que no le dice nada a nadie. Acá se traduce al nombre del rol que la
+      // persona tenía y al que le queda ("Uncommon" → "Common").
+      const rankLabel = await createRankLabeler(guild);
       for (const notice of notices) {
         try {
           // Avisos de inactividad: van por mensaje directo al miembro. Al canal
@@ -1574,8 +1614,8 @@ async function processDecayNotices(): Promise<void> {
                 .send(
                   buildLevelDownMessage(
                     notice.userId,
-                    notice.fromRankLevel,
-                    notice.toRankLevel ?? 0,
+                    await rankLabel(notice.fromRankLevel),
+                    await rankLabel(notice.toRankLevel),
                   ),
                 )
                 .catch(() => null);
