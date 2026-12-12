@@ -1,4 +1,4 @@
-# Architecture Overview
+# Arquitectura
 
 Cómo está armado el sistema. Para el porqué de las decisiones y el orden en que se
 construyó, ver [process.md](process.md).

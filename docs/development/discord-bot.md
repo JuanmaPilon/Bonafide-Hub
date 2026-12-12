@@ -1,4 +1,4 @@
-# Discord Bot Guide
+# Guía del bot
 
 ## 1. Stack
 

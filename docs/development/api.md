@@ -1,4 +1,4 @@
-# API Guide
+# Guía del API
 
 Cómo está armado el API y **por qué** cada módulo hace lo que hace. No es un
 inventario de rutas: cada bloque cuenta la decisión que hay detrás (qué se guarda,
