@@ -435,11 +435,16 @@ Archivo ejemplo: `apps/discord-bot/.env.example`
 5. Move Members (voz dinámica)
 6. Connect / Speak (voz)
 7. Manage Roles (roles por nivel, rol de entrada)
+8. Manage Events (scheduled events de los eventos, los crea el API con este mismo token)
+9. Kick Members (expulsión por XP en 0)
 
 Notas:
 
 1. El rol del bot debe estar por encima de los roles que intenta asignar/remover.
 2. Para debugging rápido Admin funciona, pero no es ideal a largo plazo.
+3. El API publica los avisos y los scheduled events **con el token del bot**, así
+   que estos permisos cubren las dos cosas. Para un scheduled event en una sala de
+   voz hace falta además ver y conectarse a esa sala.
 
 ## 7. Persistencia del bot
 

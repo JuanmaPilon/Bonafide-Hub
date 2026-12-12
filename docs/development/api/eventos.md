@@ -240,6 +240,13 @@ próxima fecha **sin publicar nada en Discord**; el scheduler
 (`recurrencePublishDaysBefore`). Antes `resetSeriesOccurrence` republicaba el
 aviso en el acto, así que la serie aparecía de nuevo apenas terminaba la raid.
 
+**La recurrencia es del hub, no de Discord.** Discord sólo acepta cuatro
+frecuencias (`DAILY`, `WEEKLY`, `MONTHLY` y `YEARLY`) y el `interval` —"cada N"—
+únicamente en `WEEKLY`, con 1 o 2: no existe "cada 3 días" ni "cada 2 meses". Por
+eso la serie guarda `recurrenceEvery` + `recurrenceUnit` (`days` | `weeks` |
+`months`), la ocurrencia la calcula el API con calendario y a Discord se le crea
+**un** scheduled event por ocurrencia, sin repetición propia.
+
 **La fecha del título archivado se calcula en la zona de la guild.** Al archivar
 la ocurrencia, la copia del historial se llama `<título> - <dd/mm/yyyy>` (con el
 día de la semana delante si el título no lo nombra: "Raid MIERCOLES - 25/11/2026"
@@ -510,6 +517,24 @@ data URL.
 13. `POST /guilds/:guildId/events/:eventId/remind` (recordatorio por MD a los que faltan anotarse; recibe `{ userIds }` y devuelve `{ sent, failed }`)
 14. `GET /public/guilds/:guildId/events/:eventId/image` (portada del evento, cacheada)
 15. `GET /public/guilds/:guildId/events/images/:imageId` (bytes de una imagen de la biblioteca)
+
+## Publicación en Discord
+
+El **API** habla con Discord directo con el token del bot: no pasa por el proceso
+del bot. Publica el evento como **Scheduled Event** y/o como **aviso-embed** en un
+canal, y guarda lo necesario para poder editarlo o borrarlo después en
+`HubEvent.discordEventConfig` (`createScheduledEvent`, `entityType`, `location`,
+`publishMessage`, `recurrence`) junto con `discordEventId` y `discordMessageIds`.
+El alta y la edición devuelven `{ event, discordError }`, así la web puede mostrar
+el fallo sin perder el guardado.
+
+- Scheduled Event: `POST /guilds/:gid/scheduled-events`. Entidad `VOICE` (2) cuando
+  el evento tiene sala de voz y `EXTERNAL` (3) con `entity_metadata.location`
+  cuando no.
+- **Permisos que necesita el bot**: `Manage Events` (crear y editar scheduled
+  events) y, si la entidad es `VOICE`, además `View Channel` + `Connect` **en esa
+  sala**. Un 403 se muestra en la web con ese mensaje, y es la causa habitual
+  cuando el evento se crea pero el scheduled event no.
 
 ## Historial e informe
 
