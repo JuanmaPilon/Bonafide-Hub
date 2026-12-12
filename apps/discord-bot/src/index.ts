@@ -241,54 +241,70 @@ async function resolveLeaveAccount(member: {
   return { globalName: user.globalName, username: user.username };
 }
 
-// Despedidas del mayordomo. `{name}` es el nombre tal como figuraba y `{member}`
-// la mención. Molde fijo, igual que las bienvenidas: título del mayordomo, una
-// línea que dice claro que la persona se fue (sin "queda asentada la salida de…")
-// y un cierre corto. `{moderator}` y `{reason}` son para kick y ban.
+// Despedidas del mayordomo. Una sola línea: emoji + "quién se fue", sin cierre.
+// En un canal de logs lo que importa es el hecho, y el comentario al final
+// alargaba cada salida. `{name}` es el nombre tal como figuraba; kick y ban
+// suman `{moderator}` y `{reason}`. El id va aparte, como subtexto.
 const FAREWELL_TEMPLATES = [
-  "🚪 **Karpindomo abre la puerta.**\n{name} se fue del servidor.\nLa casa queda más silenciosa.",
-  "🧳 **Maleta a la vista.**\n{name} se marchó.\nKarpindomo no pregunta, sólo anota.",
-  "🕯️ **Se apagó una vela.**\n{name} dejó la comunidad.\nKarpindomo deja la puerta entreabierta.",
-  "🪑 **Silla vacía.**\n{name} cerró la puerta.\nKarpindomo deja la silla ahí por si vuelve.",
-  "🍵 **Té servido en vano.**\n{name} se despidió.\nKarpindomo se toma el té él mismo, sin rencor.",
-  "🎩 **Karpindomo inclina la cabeza.**\n{name} se marchó del servidor.\nFue un placer, aunque breve.",
-  "🧹 **Barrido de despedida.**\n{name} se fue.\nKarpindomo barre despacio para no hacer ruido.",
-  "🫖 **Se enfría la tetera.**\n{name} dejó la comunidad.\nKarpindomo sirve igual, por costumbre.",
-  "🗝️ **Llave devuelta.**\n{name} dejó el servidor.\nKarpindomo cuelga la llave en el mismo clavo.",
-  "🎻 **Se cortó la música.**\n{name} se despidió del servidor.\nKarpindomo sigue dirigiendo al aire.",
-  "🪞 **Espejo sin reflejo.**\n{name} se fue.\nKarpindomo se arregla la corbata igual.",
-  "🌙 **Se apagan las luces del salón.**\n{name} se fue del servidor.\nKarpindomo espera un rato más, por las dudas.",
-  "🫡 **Despedida con venia.**\n{name} se despidió de la comunidad.\nKarpindomo no opina: sólo cierra el libro.",
-  "🍂 **Cayó una hoja.**\n{name} se marchó.\nKarpindomo la barre con respeto.",
-  "🪶 **Quedó una pluma en la mesa.**\n{name} se fue.\nKarpindomo la guarda en el cajón.",
-  "🐾 **Huellas en la alfombra.**\n{name} dejó el servidor.\nKarpindomo no las barre todavía.",
+  "🚪 **{name} se fue del servidor.**",
+  "🏠 **{name} dejó la comunidad.**",
+  "🧳 **{name} hizo la maleta y se marchó.**",
+  "🧹 **{name} se fue sin hacer ruido.**",
+  "👋 **{name} se despidió del servidor.**",
+  "🔒 **{name} cerró la puerta atrás.**",
+  "🗝️ **{name} devolvió la llave.**",
+  "📦 **{name} se llevó sus cosas.**",
+  "🏚️ **{name} dejó la casa vacía.**",
+  "🛤️ **{name} se marchó del servidor.**",
+  "⏳ **{name} terminó su tiempo acá.**",
+  "💐 **{name} se despidió de la comunidad.**",
+  "🌫️ **{name} se fue entre la niebla.**",
+  "🌙 **{name} se fue con la noche.**",
+  "🌧️ **{name} se fue con la lluvia.**",
+  "🐾 **{name} dejó sus huellas y se fue.**",
+  "🪶 **{name} se fue livianito.**",
+  "🧭 **{name} siguió otro camino.**",
+  "🪞 **{name} ya no se refleja acá.**",
+  "🍂 **{name} se fue como llegó.**",
+  "🍁 **{name} cayó como una hoja.**",
+  "🎒 **{name} se fue con la mochila.**",
+  "🔅 **{name} apagó la luz de su cuarto.**",
+  "🍰 **{name} se fue antes del postre.**",
+  "🌅 **{name} se fue temprano.**",
+  "🦫 **{name} se fue con el karpincho.**",
+  "📖 **{name} cerró su página.**",
+  "🏳️ **{name} se retiró del servidor.**",
+  "🚶 **{name} se fue caminando.**",
+  "✍️ **{name} firmó su salida.**",
 ] as const;
 
+// Sanciones. Una sola línea y siempre con el motivo: es el dato que alguien va a
+// buscar después, y sin él el mensaje no explica nada.
 const KICK_TEMPLATES = [
-  "⛔ **Karpindomo escolta a la salida.**\n{name} fue expulsado.\nModerador: {moderator}.\nRazon: {reason}.",
-  "🚪 **Puerta con dos llaves.**\n{name} no continua en la casa.\nA cargo: {moderator}.\nMotivo: {reason}.",
-  "🧐 **Karpindomo reviso la lista dos veces.**\nLa expulsion de {name} estaba decidida.\nPor {moderator} · motivo: {reason}.",
-  "📜 **Acta de expulsion.**\nSe retira a {name} del servidor.\nFirmado por {moderator}.\nCausa: {reason}.",
-  "🕯️ **Apagon de sala.**\n{name} fue retirado con justa causa segun {moderator}.\nDetalle: {reason}.",
-  "🎩 **Karpindomo lamenta el tramite.**\n{name} quedo fuera.\nDecision de {moderator} · {reason}.",
-  "🫖 **Se retira la taza.**\n{name} no sigue en la mesa.\nOrden de {moderator}.\nMotivo: {reason}.",
-  "🧹 **Barrido con escolta.**\n{name} salio por la puerta del fondo.\nA cargo: {moderator} · {reason}.",
-  "🗝️ **Llave retenida.**\n{name} entrego la suya a {moderator}.\nCausa: {reason}.",
-  "🪑 **Silla retirada.**\n{name} ya no tiene lugar en la mesa.\nDecision de {moderator}.\nRazon: {reason}.",
+  "⛔ **{name} fue expulsado por {moderator}: {reason}.**",
+  "🚪 **{name} salió del servidor por decisión de {moderator}: {reason}.**",
+  "🥾 **{name} fue retirado del servidor: {reason}. Lo decidió {moderator}.**",
+  "📜 **Expulsión de {name} por {moderator}: {reason}.**",
+  "🚫 **{name} quedó fuera: {reason}. A cargo de {moderator}.**",
+  "🧯 **{name} fue sacado por {moderator}: {reason}.**",
+  "🔒 **Se le cerró la puerta a {name}: {reason}. Decisión de {moderator}.**",
+  "🛑 **{name} fue expulsado. Motivo: {reason}. Por {moderator}.**",
+  "🧳 **{name} tuvo que hacer la maleta: {reason}. Lo decidió {moderator}.**",
+  "🗝️ **{name} entregó la llave: {reason}. Por {moderator}.**",
 ] as const;
 
 const BAN_TEMPLATES = [
-  "🔨 **Karpindomo cierra la puerta con llave.**\n{name} fue baneado.\nModerador: {moderator}.\nRazon: {reason}.",
-  "⛔ **Sin retorno.**\n{name} queda fuera del servidor.\nCargo: {moderator}.\nMotivo: {reason}.",
-  "📜 **Acta de destierro.**\nSe expulsa definitivamente a {name}.\nFirmado por {moderator}.\nCausa: {reason}.",
-  "🗝️ **Karpindomo guarda la llave en el cajon.**\n{name} no vuelve.\nDecision de {moderator} · {reason}.",
-  "🧱 **Muro levantado.**\n{name} ya no tiene entrada.\nAplicado por {moderator}.\nDetalle: {reason}.",
-  "🚫 **La casa dijo basta.**\n{name} fue baneado.\nPor {moderator} · motivo: {reason}.",
-  "🫖 **Se retira la taza para siempre.**\n{name} queda fuera de la casa.\nOrden de {moderator}.\nRazon: {reason}.",
-  "🏛️ **Decreto de destierro.**\n{name} no pisara este salon.\nFirmado: {moderator}.\nCausa: {reason}.",
-  "🕯️ **Se apaga la ultima vela.**\n{name} fue baneado del servidor.\nA cargo: {moderator} · {reason}.",
-  "🧐 **Karpindomo no discute.**\n{name} queda baneado.\nDecision de {moderator}.\nMotivo: {reason}.",
-  "🚪 **Puerta clausurada.**\n{name} ya no tiene llave ni timbre.\nAplicado por {moderator}.\nDetalle: {reason}.",
+  "🔨 **{name} fue baneado por {moderator}: {reason}.**",
+  "⛔ **{name} no vuelve al servidor: {reason}. Lo decidió {moderator}.**",
+  "📜 **Destierro de {name} por {moderator}: {reason}.**",
+  "🧱 **Se levantó el muro para {name}: {reason}. Por {moderator}.**",
+  "🚫 **{name} fue baneado. Motivo: {reason}. A cargo de {moderator}.**",
+  "🔒 **{name} quedó fuera para siempre: {reason}. Decisión de {moderator}.**",
+  "🏛️ **Decreto de {moderator}: {name} baneado por {reason}.**",
+  "🚪 **Puerta clausurada para {name}: {reason}. Por {moderator}.**",
+  "🗝️ **{name} ya no tiene llave: {reason}. Lo decidió {moderator}.**",
+  "⚖️ **{name} fue baneado por {moderator}: {reason}.**",
+  "🛑 **{name} queda fuera del servidor: {reason}. Decisión de {moderator}.**",
 ] as const;
 
 function formatLeaveMessage(
