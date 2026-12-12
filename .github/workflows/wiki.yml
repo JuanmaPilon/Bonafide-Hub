@@ -31,11 +31,19 @@ jobs:
           WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}
         run: |
           if [ -z "$WIKI_TOKEN" ]; then
-            echo "::warning::Sin el secreto WIKI_TOKEN la wiki no se publica. Es un PAT con escritura sobre este repo: el token del workflow no sirve porque la wiki es otro repositorio."
+            echo "::warning::Falta el secreto WIKI_TOKEN (un PAT con escritura sobre este repo)."
             exit 0
           fi
+          # La URL del wiki la arma el propio workflow: si acá llega una URL, el
+          # clone falla con un error de git que no dice nada de esto.
+          case "$WIKI_TOKEN" in
+            *://*|*.git|*/*)
+              echo "::warning::WIKI_TOKEN parece una URL (o un path), no un token. Tiene que ser un PAT: ghp_… (clásico, scope repo) o github_pat_… (fine-grained, Contents: read and write)."
+              exit 0
+              ;;
+          esac
           if ! git clone --depth 1 "https://x-access-token:${WIKI_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki; then
-            echo "::warning::No se pudo clonar la wiki. Si es la primera vez, hay que activarla y crear la página de inicio desde la web (Settings → Features → Wikis): eso crea el repositorio del wiki."
+            echo "::warning::No se pudo clonar la wiki: el token no tiene permiso de escritura. Si el wiki nunca se abrió, hay que activarlo y crear la página de inicio desde la web (Settings → Features → Wikis)."
             exit 0
           fi
           echo "cloned=1" >> "$GITHUB_ENV"
