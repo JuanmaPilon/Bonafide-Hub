@@ -379,7 +379,7 @@ Cuatro reglas para agregar frases:
    remate: cuando alguien se va, el aviso es la información. Kick y ban agregan
    `{moderator}` y `{reason}` en la misma línea.
 4. **Un emoji por categoría, no uno por frase.** 🏡 entrada, 🚪 salida (se fue
-   por su cuenta), 🥾 kick, 🔨 ban. El emoji es la señal de qué pasó: si cambia
+   por su cuenta), 🥾 kick, 🚫 ban. El emoji es la señal de qué pasó: si cambia
    en cada frase, en el canal todas se leen igual y hay que abrir el mensaje para
    saber si fue una salida o un baneo. La variedad va en el texto.
 

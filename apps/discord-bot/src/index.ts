@@ -245,7 +245,7 @@ async function resolveLeaveAccount(member: {
 // En un canal de logs lo que importa es el hecho, y el comentario al final
 // alargaba cada salida. `{name}` es el nombre tal como figuraba; kick y ban
 // suman `{moderator}` y `{reason}`. El id va aparte, como subtexto.
-// El emoji es fijo por categoría (🚪 salida, 🥾 kick, 🔨 ban, 🏡 entrada): en el
+// El emoji es fijo por categoría (🚪 salida, 🥾 kick, 🚫 ban, 🏡 entrada): en el
 // canal se reconoce el tipo de aviso de un vistazo; lo que varía es el texto.
 const FAREWELL_TEMPLATES = [
   "🚪 **{name} se fue del servidor.**",
@@ -316,36 +316,36 @@ const KICK_TEMPLATES = [
 ] as const;
 
 const BAN_TEMPLATES = [
-  "🔨 **{name} fue baneado por {moderator}: {reason}.**",
-  "🔨 **{name} no vuelve al servidor: {reason}. Lo decidió {moderator}.**",
-  "🔨 **Destierro de {name} por {moderator}: {reason}.**",
-  "🔨 **Se levantó el muro para {name}: {reason}. Por {moderator}.**",
-  "🔨 **{name} fue baneado. Motivo: {reason}. A cargo de {moderator}.**",
-  "🔨 **{name} quedó fuera para siempre: {reason}. Decisión de {moderator}.**",
-  "🔨 **Decreto de {moderator}: {name} baneado por {reason}.**",
-  "🔨 **Puerta clausurada para {name}: {reason}. Por {moderator}.**",
-  "🔨 **{name} ya no tiene llave: {reason}. Lo decidió {moderator}.**",
-  "🔨 **{name} fue baneado por {moderator}: {reason}.**",
-  "🔨 **{name} queda fuera del servidor: {reason}. Decisión de {moderator}.**",
-  "🔨 **{name} tiene prohibido volver: {reason}. Por {moderator}.**",
-  "🔨 **Se anuncia el destierro de {name}: {reason}. Lo decidió {moderator}.**",
-  "🔨 **{name} salió por los aires: {reason}. Por {moderator}.**",
-  "🔨 **{name} quedó congelado afuera: {reason}. Decisión de {moderator}.**",
-  "🔨 **Acceso revocado para {name}: {reason}. Por {moderator}.**",
-  "🔨 **La puerta se selló para {name}: {reason}. Por {moderator}.**",
-  "🔨 **Queda asentado el destierro de {name}: {reason}. Por {moderator}.**",
-  "🔨 **{moderator} aplicó el destierro a {name}: {reason}.**",
-  "🔨 **{name} no encuentra el camino de vuelta: {reason}. Lo decidió {moderator}.**",
-  "🔨 **{name} cayó al pozo: {reason}. Por {moderator}.**",
-  "🔨 **{name} ya no puede hablar acá: {reason}. Por {moderator}.**",
-  "🔨 **{name} quedó desconectado del servidor: {reason}. Por {moderator}.**",
-  "🔨 **La casa quedó vacía: {name} baneado por {reason}. Por {moderator}.**",
-  "🔨 **{name} quedó barrido del servidor: {reason}. Por {moderator}.**",
-  "🔨 **Se cortó para siempre el acceso de {name}: {reason}. Por {moderator}.**",
-  "🔨 **Resolución de {moderator}: {name} baneado por {reason}.**",
-  "🔨 **Se le retiró la credencial a {name} para siempre: {reason}. Por {moderator}.**",
-  "🔨 **Fin de la historia de {name} en el servidor: {reason}. Por {moderator}.**",
-  "🔨 **A {name} se lo llevó el viento: {reason}. Por {moderator}.**",
+  "🚫 **{name} fue baneado por {moderator}: {reason}.**",
+  "🚫 **{name} no vuelve al servidor: {reason}. Lo decidió {moderator}.**",
+  "🚫 **Destierro de {name} por {moderator}: {reason}.**",
+  "🚫 **Se levantó el muro para {name}: {reason}. Por {moderator}.**",
+  "🚫 **{name} fue baneado. Motivo: {reason}. A cargo de {moderator}.**",
+  "🚫 **{name} quedó fuera para siempre: {reason}. Decisión de {moderator}.**",
+  "🚫 **Decreto de {moderator}: {name} baneado por {reason}.**",
+  "🚫 **Puerta clausurada para {name}: {reason}. Por {moderator}.**",
+  "🚫 **{name} ya no tiene llave: {reason}. Lo decidió {moderator}.**",
+  "🚫 **{name} fue baneado por {moderator}: {reason}.**",
+  "🚫 **{name} queda fuera del servidor: {reason}. Decisión de {moderator}.**",
+  "🚫 **{name} tiene prohibido volver: {reason}. Por {moderator}.**",
+  "🚫 **Se anuncia el destierro de {name}: {reason}. Lo decidió {moderator}.**",
+  "🚫 **{name} salió por los aires: {reason}. Por {moderator}.**",
+  "🚫 **{name} quedó congelado afuera: {reason}. Decisión de {moderator}.**",
+  "🚫 **Acceso revocado para {name}: {reason}. Por {moderator}.**",
+  "🚫 **La puerta se selló para {name}: {reason}. Por {moderator}.**",
+  "🚫 **Queda asentado el destierro de {name}: {reason}. Por {moderator}.**",
+  "🚫 **{moderator} aplicó el destierro a {name}: {reason}.**",
+  "🚫 **{name} no encuentra el camino de vuelta: {reason}. Lo decidió {moderator}.**",
+  "🚫 **{name} cayó al pozo: {reason}. Por {moderator}.**",
+  "🚫 **{name} ya no puede hablar acá: {reason}. Por {moderator}.**",
+  "🚫 **{name} quedó desconectado del servidor: {reason}. Por {moderator}.**",
+  "🚫 **La casa quedó vacía: {name} baneado por {reason}. Por {moderator}.**",
+  "🚫 **{name} quedó barrido del servidor: {reason}. Por {moderator}.**",
+  "🚫 **Se cortó para siempre el acceso de {name}: {reason}. Por {moderator}.**",
+  "🚫 **Resolución de {moderator}: {name} baneado por {reason}.**",
+  "🚫 **Se le retiró la credencial a {name} para siempre: {reason}. Por {moderator}.**",
+  "🚫 **Fin de la historia de {name} en el servidor: {reason}. Por {moderator}.**",
+  "🚫 **A {name} se lo llevó el viento: {reason}. Por {moderator}.**",
 ] as const;
 
 function formatLeaveMessage(
