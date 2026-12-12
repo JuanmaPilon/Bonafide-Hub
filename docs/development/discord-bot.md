@@ -373,6 +373,11 @@ Dos reglas para agregar frases:
    efímeras de confirmación o de error dicen lo mismo en todas sus variantes: si
    el aviso dice que el comando solo sirve dentro de una sala temporal, tiene que
    entenderse, por más florida que sea la frase.
+3. **Cada repertorio tiene un molde.** Las bienvenidas saludan por nombre y
+   cierran con un remate corto de Karpindomo. Salidas, kicks y bans son **una
+   sola línea** que dice el hecho (`**{name} se fue del servidor.**`) y no llevan
+   remate: cuando alguien se va, el aviso es la información. Kick y ban agregan
+   `{moderator}` y `{reason}` en la misma línea.
 
 ## 4. Sistema de XP
 
