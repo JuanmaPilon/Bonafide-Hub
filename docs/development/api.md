@@ -143,7 +143,7 @@ barra de una URL (`pagina#ancla` y `C#` quedan intactos) y con algo detrás
 
 **Qué tipos se enlazan y cuáles no.** Se resuelven a `<#id>` los que Discord
 puede abrir: texto, **voz**, anuncios, escenario y foro. Los de voz entraron
-después porque en un servidor de WoW lo natural es `#Raid` o `#Salas`.
+después: es lo que se enlaza en cualquier servidor (`#Raid`, `#Salas`).
 
 Las **categorías no se pueden enlazar**: no tienen vista propia, así que un
 `<#id>` de categoría no lleva a ningún lado. En vez de dejar algo roto, el

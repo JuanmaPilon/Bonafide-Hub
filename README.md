@@ -1,8 +1,11 @@
 # Bonafide Hub
 
-Hub web + bot de Discord para una comunidad de World of Warcraft. Lo que el staff
-hacía a mano (organizar raids y eventos, llevar el roster, avisar cosas) vive en
-una sola app, y el bot se ocupa de lo que pasa dentro de Discord.
+Hub web + bot de Discord para una comunidad de juegos. Lo que el staff hacía a
+mano (organizar raids y eventos, llevar el roster, avisar cosas) vive en una sola
+app, y el bot se ocupa de lo que pasa dentro de Discord.
+
+Nació en una comunidad de World of Warcraft y creció a varios juegos: los eventos
+y sus roles de inscripción se configuran por juego (WoW, LoL y los que se sumen).
 
 Son tres piezas que comparten la misma base de datos:
 

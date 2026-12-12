@@ -45,6 +45,34 @@ cambio que el código, no después:
 | Variables de entorno | El `.env.example` de la app y `development/railway-operations.md` |
 | Cómo se despliega o un límite de costo | `development/railway-operations.md` |
 
+## Publicación en el Wiki
+
+El Wiki de GitHub es **otro repositorio** (`<repo>.wiki.git`), así que no se
+escribe a mano ni se revisa en el PR: en cada push a `main` que toque `docs/` o el
+README, el workflow [wiki.yml](../../.github/workflows/wiki.yml) clona el wiki,
+regenera todas las páginas con
+[wiki-sync.mjs](../../.github/scripts/wiki-sync.mjs) y las publica. `docs/` es la
+fuente; lo que se escriba dentro del Wiki se pisa en el próximo push (el pie de
+cada página lo dice).
+
+- La ruta se vuelve el nombre de la página (`development/api.md` →
+  `development-api`), `docs/README.md` es la página de inicio y el README del
+  repo es `Bonafide-Hub`.
+- Los enlaces relativos se reescriben solos a la página equivalente; lo que
+  apunta a código o a imágenes sale al repo.
+- La barra lateral se arma sola con el primer `#` de cada archivo: una página
+  nueva aparece sin tocar el script.
+
+Para que publique hace falta, una sola vez:
+
+1. Activar el Wiki (Settings → Features → Wikis).
+2. Crear la página de inicio desde la web: eso crea el repositorio del wiki. Sin
+   ese paso el `git clone` responde "Repository not found".
+3. Crear el secreto `WIKI_TOKEN` con un PAT que tenga escritura sobre este repo
+   (el token del workflow no alcanza: la wiki es otro repositorio).
+
+Mientras falte el secreto, el workflow no falla: avisa en el resumen y sigue.
+
 Los `.github/instructions/*` y `.github/copilot-instructions.md` son la guía de
 trabajo del repo (reglas de estilo, flujo de ramas y de PR): no describen la app.
 

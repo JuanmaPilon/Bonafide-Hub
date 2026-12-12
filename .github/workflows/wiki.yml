@@ -1,0 +1,59 @@
+name: Wiki
+
+# La wiki es otro repositorio (`<repo>.wiki.git`): no se puede escribir desde el
+# mismo repo, así que este workflow clona el wiki y publica ahí el contenido de
+# `docs/`. La fuente de verdad sigue siendo el repo (se revisa en el PR); la wiki
+# es la vista navegable, y por eso se regenera entera en cada push.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - "README.md"
+      - ".github/scripts/wiki-sync.mjs"
+      - ".github/workflows/wiki.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: wiki
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Clonar la wiki
+        env:
+          WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}
+        run: |
+          if [ -z "$WIKI_TOKEN" ]; then
+            echo "::warning::Sin el secreto WIKI_TOKEN la wiki no se publica. Es un PAT con escritura sobre este repo: el token del workflow no sirve porque la wiki es otro repositorio."
+            exit 0
+          fi
+          if ! git clone --depth 1 "https://x-access-token:${WIKI_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki; then
+            echo "::warning::No se pudo clonar la wiki. Si es la primera vez, hay que activarla y crear la página de inicio desde la web (Settings → Features → Wikis): eso crea el repositorio del wiki."
+            exit 0
+          fi
+          echo "cloned=1" >> "$GITHUB_ENV"
+
+      - name: Generar las páginas
+        if: env.cloned == '1'
+        run: node .github/scripts/wiki-sync.mjs wiki
+
+      - name: Publicar
+        if: env.cloned == '1'
+        working-directory: wiki
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "La wiki ya estaba al día."
+            exit 0
+          fi
+          git commit -m "docs: espejo de ${GITHUB_SHA:0:7}"
+          git push
