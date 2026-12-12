@@ -71,7 +71,12 @@ function rewriteLinks(text, file) {
   });
 }
 
-const sources = [rootReadme, ...walk(docsDir).filter((f) => f.endsWith(".md"))];
+// El orden de `walk` es el del sistema de archivos: `development/api/` aparece
+// antes que `development/api.md`, así que la barra lateral mostraba las páginas
+// del API antes que su índice. Ordenado por ruta, el índice va primero.
+const sources = [rootReadme, ...walk(docsDir).filter((f) => f.endsWith(".md"))].sort(
+  (a, b) => a.localeCompare(b),
+);
 
 for (const file of fs.readdirSync(wikiDir)) {
   if (file.endsWith(".md")) fs.rmSync(path.join(wikiDir, file));
