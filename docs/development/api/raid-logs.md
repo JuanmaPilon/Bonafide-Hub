@@ -1,0 +1,250 @@
+# Logs de raid
+
+Warcraft Logs: escaneo de reports, publicación en Discord, análisis de una
+noche y cruce de la asistencia real contra los anotados.
+
+Volver al [índice del API](../api.md).
+
+## El report en el hub
+
+1. `GET/POST /guilds/:guildId/raid-logs`
+2. `DELETE /guilds/:guildId/raid-logs/:logId`
+3. `GET /guilds/:guildId/raid-logs/:logId/analysis`
+4. `POST /guilds/:guildId/raid-logs/aliases`
+5. `GET /public/leaderboard` (top 30 público para la landing)
+
+La API consulta Warcraft Logs v1 con `WARCRAFT_LOGS_API_KEY`. No hay un
+watcher periódico: los reports nuevos y sus fights se consultan al solicitar
+un escaneo manual. Los reports se filtran por zona `Raid` o por título que
+contenga `raid`.
+
+El flujo mantiene los reports como borradores hasta que alguien decide
+publicarlos. Así, el escaneo puede repetirse mientras Warcraft Logs termina de
+subir partes del report sin publicar datos incompletos. Las acciones manuales
+son:
+
+1. `POST /guilds/:g/raid-logs/scan` — escaneo manual: busca reports nuevos y
+   refresca los reports nuevos y todos los borradores de la guild. No publica.
+2. `POST /guilds/:g/raid-logs/:logId/publish` — refresca y publica la entrada
+   completa en `logsChannelId`; guarda `discordChannelId`/`discordMessageId`.
+3. `POST /guilds/:g/raid-logs/:logId/refresh` — re-escanea y **edita** el
+   mensaje publicado si los números cambiaron.
+
+El escaneo se inicia desde Raids → Logs. Publicar, actualizar, ocultar o
+restaurar una entrada también requiere una acción explícita.
+
+El mensaje que se publica en Discord lo arma el **API** (`buildRaidLogMessage`),
+no el bot: el bot solo recibe el texto. Dice los pulls y los kills de la noche en
+castellano de raid (`⚔️ 12 pulls · 💀 3 kills`), con singular cuando hay uno solo.
+Los datos de Warcraft Logs siguen llamándose `fights` en el código y en la base:
+así los nombra la API de WCL y renombrarlos obligaría a una migración de columnas
+sin ganar nada.
+
+El tablero muestra la **progresión** de la guild por dificultad (N / H / M): bosses
+distintos matados sobre bosses distintos enfrentados, sobre todos los logs. El
+denominador sale del mayor número de bosses vistos en una dificultad (Warcraft
+Logs no dice cuántos tiene la banda, y los que todavía no se intentaron no pueden
+contar como "vistos"). La etiqueta muestra el nombre de la raid (`zoneName`) solo
+cuando **todos** los logs son de la misma; con más de una, la etiqueta mentiría y se
+omite. Las listas del análisis **mantienen el alto de la fila** (el de la lista
+más corta de las dos columnas) y lo que sobra se scrollea adentro, con un
+scrollbar fino y un degradado abajo que avisa que hay más (desaparece al llegar
+al final). El análisis se abre en una **ventana emergente** (el mismo modal que
+el resto de los módulos: cierra con la X, con Escape o clickeando afuera, y
+mientras está abierto la página de atrás no scrollea), así no empuja la ficha de
+la noche. Arriba a la izquierda los contadores muestran noches, semanas distintas
+y días de la semana en los que se raideó (2 con miércoles y jueves).
+
+**La identidad de un boss es su id de encuentro, no su nombre**: el nombre cambia
+con el idioma del cliente que subió el log ("The Coiled Altar" vs "El Altar
+Serpenteante"), así que contar por nombre daba un boss de más — el mismo problema
+que producía el "10/10" en una raid de 9 bosses. Un **pull** se identifica por boss
++ hora absoluta del fight (`start` en el `summary`, con 15 s de tolerancia): los
+pulls que traen dos reports de la misma noche se cuentan una sola vez (en la
+tarjeta y en el análisis) y los pulls distintos del mismo boss (un wipe y su kill)
+siguen contando los dos. Para mostrar, el análisis usa **un solo nombre por boss**:
+el del report más completo de la noche, así el mismo boss no aparece con dos
+nombres ("Resumen por boss" dice lo mismo que la tarjeta). Los logs
+guardados antes de esto no tienen `boss`/`start`
+ni `zoneName`: `backfillRaidLogDetails` los refresca una vez al arrancar el API
+(fire & forget, como las otras migraciones) y el escaneo manual hace lo mismo, así
+las noches viejas también dejan de contar los pulls repetidos.
+
+> La progresión es **una sola**: no se agrupa por zona. El `zone` de Warcraft Logs
+> no identifica la raid de forma confiable (la misma raid apareció con dos ids
+> distintos, y con logs sin zona, lo que partía la progresión en dos filas que
+> parecían dos raids).
+
+Los reports de la **misma fecha** se agrupan en una sola entrada
+(`raidLogGroupKey`, con la fecha corrida 6 h para que una raid que cruza la
+medianoche no se parta): una subida en dos partes sale como **un** mensaje con los
+dos links. La clave es solo la noche, **no el título**: el título lo escribe quien
+sube el log, así que dos personas loggeando la misma raid (una con más bosses que
+la otra) quedaban como dos entradas y sus fights, kills y pulls contaban dos
+veces en el tablero. El nombre de la entrada lo pone el report más completo (el
+de más fights), que es el que mejor la nombra. Un report que todavía no se
+refrescó (sin fecha) queda solo hasta que el refresh le traiga la fecha. El estado (`status: new | live | synced | failed`)
+sale del mismo cálculo de estabilidad; la web solo muestra `live` ("En vivo",
+la subida sigue en curso), porque publicar o no es cosa de quien lo maneja: la
+acción aparece en la ficha ("Publicar en Discord" / "Actualizar log") según
+el estado, pero el estado en sí no se muestra. Las acciones de la noche
+—**Ver análisis**, publicar/actualizar y **Eliminar**— están arriba, al lado del
+título, y arriba de ellas van los avisos: "● En vivo" y **"Mensaje
+desactualizado"** cuando la entrada está publicada pero el mensaje quedó viejo
+(`needsUpdate`, que calcula el API comparando el texto guardado con el que
+generaría ahora).
+**Actualizar log** vuelve a leer el report en Warcraft Logs y edita el
+mensaje ya publicado **solo si el texto cambió** (si no, avisa "sin cambios"); no
+toca el análisis, que se recalcula al abrirlo. El refresco automático cada 5 min
+solo baja los datos del report: el mensaje de Discord se actualiza a mano.
+
+**Un report se guarda una sola vez** (`reportCode` por guild):
+
+1. El alta manual (`POST`) es idempotente: si el código ya está, devuelve la
+   entrada existente con `created: false` y no inserta nada (la web avisa
+   "ese report ya estaba cargado" en vez de mostrar un borrador nuevo). Un log
+   **oculto** que se vuelve a pegar se restaura: el pedido explícito manda
+   sobre el soft-delete.
+2. `listRaidLogs` colapsa las filas repetidas que hayan quedado guardadas de
+   antes (se queda con la publicada, si no con la de más fights y si no con la
+   sincronizada más recientemente), así el análisis y el mensaje publicado no
+   ven el mismo report dos veces.
+3. El escaneo manual, que ya es una acción de mantenimiento, **oculta** los
+   repetidos que encuentra (`hideDuplicateRaidLogs`) y lo informa en el
+   resultado (`repeated`) y en el log. No se borran y no se tocan los que ya
+   se publicaron, para no dejar el mensaje de Discord huérfano.
+
+Sin esto, dos personas pegando el mismo link dejaban dos filas que caían en la
+misma entrada y el análisis bajaba el report una vez por fila: cada pull, muerte
+y consumible contaba al doble. En el mismo sentido, cuando dos reports
+**distintos** de la misma noche traen los mismos pulls (dos personas loggeando la
+misma raid), el análisis los compara por **id de encuentro** + hora absoluta
+(`report.start` + `start_time`, con 15 s de tolerancia) y analiza cada pull una
+sola vez; los pulls nuevos de cada parte sí se suman, así que una raid partida en
+dos sigue contando completa. El report más completo es la **base** del análisis
+(el que se analiza primero): define los nombres de los bosses y el detalle de los
+pulls repetidos, y lo que se suma de los otros queda informado en `source`
+(`extraPulls` / `repeatedPulls`). El nombre del boss no sirve como identidad:
+cambia con el idioma del cliente que subió el log.
+
+Análisis de una noche de raids: `GET /guilds/:guildId/raid-logs/:logId/analysis`.
+Se calcula a pedido (la web lo pide al abrir "Ver análisis"), se cachea 5 minutos
+(8 análisis como máximo en memoria) y se apoya en dos consultas a la API v1 de
+Warcraft Logs: `tables/summary` (roles) y `events` con
+`filter=type in ('combatantinfo')` (quién estaba en cada pull y qué auras tenía
+activas). El cache es corto a propósito: cada análisis pide MBs, y guardar muchos
+termina costando memoria sin que nadie los vuelva a abrir.
+
+Devuelve:
+
+1. `averageDps` — DPS promedio por jugador con `role` (`dps | healer | tank`).
+   La web usa el rol para dejar healers y tanks fuera de la tabla de DPS y del
+   "top DPS" por pull. Si WCL no devuelve roles, se muestran todos.
+2. `deathsByPlayer` / `deathsByAbility` / `encounters` — muertes y detalle por
+   pull (todos los roles cuentan acá).
+3. `consumables` — **flask y comida**. `categories` lista lo que se pudo medir
+   en la noche (y su orden es el que usa la web); `players[].counts` y
+   `pulls[].missing` usan esas mismas claves, así que una categoría que no se
+   pudo medir no aparece y la web no inventa faltantes. Las dos salen de las
+   auras de CombatantInfo (activas al empezar el pull): en la v1 cada aura trae
+   el id, así que cuando no viene el nombre se resuelve con `tables/buffs`.
+   **Cada categoría se mide por separado**: una noche con flask reconocido y
+   comida sin reconocer muestra flask y no comida, porque listar a toda la raid
+   como si no hubiera comido es peor que no informarlo (el log de un idioma o un
+   nombre de buff que no matchea se veía exactamente así).
+   Los nombres se comparan **sin acentos y por raíz, en inglés, español y
+   portugués** ("Well Fed" / "Bien alimentado" / "Bem Alimentado" caen en
+   `alimentad`, "Flask" / "Phial" / "Frasco" / "Vial" en flask): Warcraft Logs
+   devuelve los nombres como los tenía el cliente que subió el log, y comparar
+   nombres completos dejaba a todo un report sin consumibles. Los nombres que no
+   se reconocen y estaban en casi todos los pulls quedan en el log (`auras sin
+   clasificar`), que es la única forma de saber con qué nombre viene un
+   consumible nuevo.
+   Flask y comida se esperan en **cada pull**, así que la web muestra quién
+   faltó (`players[].counts` y `pulls[].missing`, con el número de pull en el
+   chip). **Pociones y piedras no se reportan**: se identifican por nombre en la
+   tabla de casts y en los logs de la guild eso no se pudo medir de forma
+   confiable, así que mostrar "nadie la usó" era peor que no mostrarlo.
+5. `attendance` — cruce entre los que aparecen en el log y los anotados al
+   evento de raid más cercano al primer pull (±14 h, `type: raid`). El evento se
+   elige por cercanía y se toman los anotados: "voy" y "tarde" son el compromiso
+   que mide `signedPresent` / `signedTotal`, y los que faltaron van a
+   `signedAbsent` (o a `unmatchedSignups` si no dejaron PJ escrito). En
+   `unsignedPresent` ("vinieron sin anotarse") entran solo los que **no tenían
+   anotación válida**: los que dijeron "no voy" (aunque figuren en el evento) y
+   los que no figuran en la lista. Estar en bench, anotarse tarde o haber puesto
+   "tentativo" es anotarse, así que no aparecen ahí. `partial` avisa cuando no se
+   pudo leer la presencia por pull (CombatantInfo) y los participantes salieron
+   de la tabla de daño: ahí un "no vino" puede ser un heal que no hizo daño.
+   `event` viaja con el cruce porque el staff confirma ahí los nombres parecidos
+   (y el API necesita el id para corregir el PJ de esa inscripción), pero **no se
+   muestra**: de qué noche es el cruce se ve en el informe del evento, en
+   Admin → Eventos.
+6. `source` — de dónde salió el análisis: el report **más completo** de la
+   noche es la base (`baseReport` / `basePulls`) y define el nombre de cada boss
+   cuando el mismo aparece en los dos reports; `extraPulls` cuenta los pulls que
+   solo están en otro report y `repeatedPulls` los que se contaron una vez. No se
+   muestra en la web: es para que el análisis y la tarjeta digan lo mismo.
+
+En la web cada listado se corta a la altura de la columna más corta y lo que
+sobra se scrollea adentro (con un degradado que avisa que hay más), así las dos
+columnas cierran en la misma línea. Las grillas usan `auto-fit`, así que una
+sección sola ocupa el ancho completo.
+
+## Del report al mensaje
+
+El **título de la noche** sale del report de Warcraft Logs ("Raid H", "Raid
+Hero", "Raid Mitico") y el API le **agrega la fecha del primer pull**
+(`raidTitleWithDate`: "Raid Hero · 07/10/2026"), salvo que ya traiga una fecha,
+para no tener que escribirla a mano al subir el log. La fecha va en hora
+argentina.
+
+El mensaje que se publica a mano ("Publicar en Discord") lleva los links de los
+reports de Warcraft Logs y, además, un link al **análisis en el Hub**
+(`/?log=<logId>#/raids/logs`): la web lee `log`, selecciona esa noche y abre el
+análisis solo. No hay publicación automática: el mensaje de la noche se manda
+desde la ficha y se actualiza con "Actualizar log" (ver abajo).
+
+La **configuración del módulo** (canal de publicación, guild/realm/región de
+Warcraft Logs, alta por URL y logs ocultos) vive en un modal que abre el botón de
+engranaje del encabezado, en vez de un panel fijo arriba de la lista: no compite
+con las noches y sólo aparece cuando alguien la necesita. El modal se abre solo si
+la guild todavía no tiene logs (es lo primero que hay que configurar) y no lleva
+caja ni color propio: el modal ya es la caja y los grupos se separan con una
+línea.
+
+En segundo plano, `startRaidLogSync` (cada 5 min) refresca los reports que siguen
+creciendo, así el estado ("En vivo" / terminado) y el aviso de "Actualizar…" no
+dependen de que alguien apriete Escanear. No publica nada en Discord.
+
+El emparejamiento por nombre tiene dos pasos:
+1. **Exacto**: el nombre normalizado (sin reino, sin acentos, minúsculas) del
+   personaje de la inscripción, el recordado en `event_player_profiles` o
+   cualquiera de los PJ ya **confirmados** del miembro
+   (`event_player_characters`). Un nombre del log se asigna a una sola
+   inscripción, así que no se reparte entre dos personas.
+2. **Parecido**: si no hubo exacto y el miembro comprometió asistir, se busca el
+   nombre del log más parecido por distancia de edición
+   (`apps/api/src/services/name-match.ts`). Solo cuenta si el parecido es
+   ≥ 0.7, los nombres tienen 4+ letras y el mejor candidato le saca 0.1 al
+   segundo: con dos nombres casi iguales de parecido ("Azzai0" y "Azzai1") no se
+   elige ninguno, porque atribuirle los pulls a la persona equivocada es peor
+   que no atribuirlos.
+
+Los parecidos no se cuentan como asistencia: salen en `likelyPresent`
+(`name` de la inscripción, `logName` del log, `pulls`, `similarity`) y la web los
+muestra aparte con el % y un botón **Confirmar**, que llama a
+`POST /guilds/:g/:raid-logs/aliases` con `{ userId, name, eventId? }`. Eso guarda
+el PJ en `event_player_characters` (clave normalizada) y **invalida el cache** de
+la noche, así que el mismo caso no se vuelve a preguntar nunca: pasa a ser un
+exacto. Los nombres que se parecen pero pertenecen a un bench o a un tentativo no
+se atribuyen (no se inventa una identidad que nadie confirmó) y siguen
+apareciendo en `unsignedPresent`.
+
+Lo mismo se usa para **linkear a mano** ("Vinieron sin anotarse" ↔ "Anotados que
+no aparecieron"): el nombre del log se asocia al miembro elegido y, como el
+nombre del log es el PJ real, también se **corrige** el PJ de ese miembro —
+`event_player_profiles.character` (memoria: los próximos signups ya lo traen) y,
+si viene `eventId`, la inscripción de ese evento (`event_signups.character`), así
+el roster de la noche deja de mostrar el nombre mal escrito. La respuesta devuelve
+`alias.character` para avisar en pantalla si hubo corrección.

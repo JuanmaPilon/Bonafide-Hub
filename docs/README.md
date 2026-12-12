@@ -22,7 +22,8 @@ Después, según lo que vayas a tocar, entrá por el documento de esa pieza.
 | [features.md](features.md) | Qué es la app y qué hace cada módulo | Querés entender el producto |
 | [development/architecture.md](development/architecture.md) | Cómo está armado: piezas, flujos, persistencia, decisiones | Vas a tocar más de una pieza a la vez |
 | [development/process.md](development/process.md) | Cómo se fue construyendo y qué se aprendió en el camino | Querés entender por qué está así, o llegás nuevo al repo |
-| [development/api.md](development/api.md) | La app en detalle: cada módulo del hub y cada endpoint | Trabajás en el API o en la web |
+| [development/api.md](development/api.md) | El API: stack, variables, sesión y persistencia, con el índice de los módulos | Trabajás en el API o en la web |
+| [development/api/](development/api/) | Un documento por módulo: comunicados, roster, logs, Home, XP, panel y eventos | Tocás ese módulo en particular |
 | [development/discord-bot.md](development/discord-bot.md) | El bot: comandos, eventos, automatizaciones y permisos | Trabajás en el bot |
 | [development/role-colors.md](development/role-colors.md) | Los degradados y colores de los roles del server, y las reglas de la paleta | Tocás rangos, chips o cualquier nombre pintado con color de rol |
 | [development/brand-assets.md](development/brand-assets.md) | Tamaño y formato de cada imagen: iconos, banners e imágenes de Discord | Pedís imágenes nuevas o entra un archivo y hay que chequearlo |
@@ -35,8 +36,8 @@ cambio que el código, no después:
 
 | Si tocás… | Actualizá… |
 | --- | --- |
-| Un endpoint o su payload | `development/api.md` |
-| Un módulo del hub (UI, módulo nuevo, sección del Admin) | `development/api.md` y `features.md`; si cambia el mapa general, también `../README.md` |
+| Un endpoint o su payload | `development/api/<módulo>.md`, y el índice si es un módulo nuevo |
+| Un módulo del hub (UI, módulo nuevo, sección del Admin) | `development/api/<módulo>.md` y `features.md`; si cambia el mapa general, también `../README.md` |
 | Un comando, evento o automatización del bot | `development/discord-bot.md` |
 | El color o el degradado de un rol | `development/role-colors.md` |
 | Una imagen, un icono o un banner | `development/brand-assets.md` |
@@ -49,9 +50,9 @@ cambio que el código, no después:
 
 El Wiki de GitHub es **otro repositorio** (`<repo>.wiki.git`), así que no se
 escribe a mano ni se revisa en el PR: en cada push a `main` que toque `docs/` o el
-README, el workflow [wiki.yml](../../.github/workflows/wiki.yml) clona el wiki,
+README, el workflow [wiki.yml](../.github/workflows/wiki.yml) clona el wiki,
 regenera todas las páginas con
-[wiki-sync.mjs](../../.github/scripts/wiki-sync.mjs) y las publica. `docs/` es la
+[wiki-sync.mjs](../.github/scripts/wiki-sync.mjs) y las publica. `docs/` es la
 fuente; lo que se escriba dentro del Wiki se pisa en el próximo push (el pie de
 cada página lo dice).
 
