@@ -554,31 +554,30 @@ const TIMER_TEMPLATES = [
   "🧹 **Barriendo el tiempo.**\n{duration} ya no estan.\nKarpindomo le recuerda lo pendiente sin hacer drama.",
 ] as const;
 
+// Bienvenidas del mayordomo. Molde fijo: título del mayordomo, una línea que
+// saluda a la persona POR SU NOMBRE (las menciones se ven como nombre en
+// Discord) y un cierre corto de Karpindomo. Las que sólo informaban ("tiene
+// acceso", "queda registrado", "cruzó la puerta") se sacaron: en un canal de
+// logs se leen como un trámite, no como una bienvenida.
 const WELCOME_TEMPLATES = [
-  "🫖 **Karpindomo se presenta, Senior.**\nBienvenido <@{memberId}> a la comunidad.\nLa casa queda a su disposicion.",
+  "🫖 **Karpindomo se presenta, Senior.**\nBienvenido <@{memberId}> a la comunidad.\nLa casa queda a su disposición.",
   "🎩 **Karpindomo, mayordomo capincho, al servicio.**\nUn placer recibir a <@{memberId}> en el servidor.\nQue tenga una estancia impecable.",
-  "🛎️ **Atencion, atencion:** Karpindomo confirma llegada de <@{memberId}>.\nBienvenido a esta distinguida comunidad.",
-  "🍵 **Recepcion oficial de Karpindomo.**\n<@{memberId}> ya esta en casa.\nPongase comodo y disfrute la estadia.",
-  "🧹 **Llegó gente, Señor.**\n<@{memberId}> cruzó la puerta.\nKarpindomo ya mandó a lustrar la bienvenida.",
-  "🪑 **Silla reservada.**\n<@{memberId}> se suma a la mesa.\nKarpindomo le corrió la silla y le sirvió el té.",
-  "📯 **Fanfarria de recepción.**\nTenemos a <@{memberId}> entre nosotros.\nKarpindomo toca la corneta con orgullo.",
-  "🎻 **Música de entrada, por favor.**\n<@{memberId}> acaba de llegar.\nKarpindomo dirige la orquesta desde la cocina.",
-  "🧐 **Karpindomo revisa la lista.**\n<@{memberId}> no figuraba… ahora sí.\nBienvenido, Señor, no haga ruido al entrar.",
-  "🌟 **Iluminación de recibidor.**\n<@{memberId}> ya forma parte de la casa.\nKarpindomo bajó las luces para que se vea mejor el ingreso.",
-  "🗝️ **Llave entregada.**\n<@{memberId}> tiene acceso a la comunidad.\nKarpindomo le explica que la llave no se presta.",
-  "🕯️ **Se encendieron las velas.**\n<@{memberId}> entró al salón.\nKarpindomo apagó el ventilador para que no se note el drama.",
-  "☕ **Café para el recién llegado.**\n<@{memberId}> ya está en el servidor.\nKarpindomo no pregunta cómo lo toma: ya lo sabe.",
-  "🥂 **Brindis de bienvenida.**\nPor <@{memberId}>, que se suma a la comunidad.\nKarpindomo levanta la taza de té.",
-  "📋 **Alta en el registro.**\nQueda asentado que <@{memberId}> ingresó.\nKarpindomo usa una lapicera que no funciona pero da prestigio.",
-  "🫡 **Karpindomo cuadra la postura.**\nBienvenido <@{memberId}>.\nSe ruega no tocar el timbre tres veces.",
-  "🪄 **Aparición confirmada.**\n<@{memberId}> materializado en la comunidad.\nKarpindomo finge que no lo vio llegar.",
-  "🧉 **Ronda de bienvenida.**\n<@{memberId}> se suma a la ronda.\nKarpindomo ceba primero y pregunta después.",
-  "🎩 **Se presenta el D.E.R.E.K.**\n<@{memberId}> entra a la casa.\nDesperuanizador Elegante, Regordete y Educado, Karpindomo.",
-  "📜 **Alta oficial.**\n<@{memberId}> queda registrado.\nFirmado por el D.E.R.E.K., que no se acuerda de haber firmado.",
+  "🫡 **Karpindomo cuadra la postura.**\nBienvenido <@{memberId}> a la comunidad Bonafide.\nSe ruega no tocar el timbre tres veces.",
   "🫖 **El mayordomo se endereza la corbata.**\nBienvenido <@{memberId}>.\nEl D.E.R.E.K. tiene el agrado de servirle, Señor.",
-  "🧐 **Karpindomo revisa el legajo del nuevo.**\n<@{memberId}> entra sin antecedentes.\nTodo puede salir bien, o no.",
-  "🪑 **Se corre la silla.**\n<@{memberId}> ya forma parte de la mesa.\nKarpindomo avisa que la sopa se sirve una sola vez.",
-  "🔔 **Campanada de ingreso.**\n<@{memberId}> cruzó la puerta.\nKarpindomo deja constancia de que no fue él quien tocó el timbre.",
+  "🛎️ **Campanada de bienvenida.**\nBienvenido <@{memberId}> a la comunidad.\nKarpindomo abre la puerta antes del segundo timbre.",
+  "🍵 **Se sirve la primera taza.**\nBienvenido <@{memberId}> al servidor.\nKarpindomo la deja en la mesa, todavía caliente.",
+  "📯 **Corneta de recibimiento.**\nBienvenido <@{memberId}> a la comunidad.\nKarpindomo avisa que la corneta sólo se toca al entrar.",
+  "🪑 **Silla al lado de la ventana.**\nBienvenido <@{memberId}> a la mesa.\nKarpindomo corrió la silla sin que se note el esfuerzo.",
+  "🕯️ **Se encendió una vela más.**\nBienvenido <@{memberId}> al salón.\nKarpindomo dice que siempre hay una vela de más.",
+  "🧉 **Primera ronda del día.**\nBienvenido <@{memberId}> a la ronda.\nKarpindomo ceba para el nuevo y pregunta después.",
+  "🎻 **Suena la música de entrada.**\nSea bienvenido <@{memberId}> a la comunidad.\nKarpindomo dirige con la cuchara, como siempre.",
+  "📜 **Acta de bienvenida.**\nBienvenido <@{memberId}> al registro de la casa.\nKarpindomo firma con una lapicera que no escribe.",
+  "☕ **La primera taza es de la casa.**\nBienvenido <@{memberId}> a la comunidad.\nKarpindomo ya sabe cómo la toma, no hace falta preguntar.",
+  "🥂 **Brindis por el recién llegado.**\nBienvenido <@{memberId}> a la comunidad.\nKarpindomo levanta la taza de té y la deja intacta.",
+  "🌟 **El recibidor está iluminado.**\nBienvenido <@{memberId}> al servidor.\nKarpindomo bajó las luces para que se vea mejor el ingreso.",
+  "🎩 **Karpindomo toma nota.**\nBienvenido <@{memberId}> a la comunidad Bonafide.\nEl mayordomo ya reservó un lugar en la mesa.",
+  "🔔 **Timbre de ingreso.**\nBienvenido <@{memberId}> a la comunidad.\nKarpindomo deja constancia de que esta vez sí tocaron.",
+  "🪄 **Ya está entre nosotros.**\nBienvenido <@{memberId}> al servidor.\nKarpindomo finge sorpresa, aunque lo tenía anotado.",
 ] as const;
 
 function formatTimerDuration(totalMinutes: number): string {
