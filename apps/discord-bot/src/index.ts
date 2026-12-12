@@ -241,25 +241,27 @@ async function resolveLeaveAccount(member: {
   return { globalName: user.globalName, username: user.username };
 }
 
-// Despedidas del mayordomo. `{member}` es la mención, `{name}` el nombre tal
-// como figuraba, `{moderator}` quien aplicó la sanción y `{reason}` el motivo.
+// Despedidas del mayordomo. `{name}` es el nombre tal como figuraba y `{member}`
+// la mención. Molde fijo, igual que las bienvenidas: título del mayordomo, una
+// línea que dice claro que la persona se fue (sin "queda asentada la salida de…")
+// y un cierre corto. `{moderator}` y `{reason}` son para kick y ban.
 const FAREWELL_TEMPLATES = [
-  "🚪 **Karpindomo abre la puerta.**\n{name} se retiro del servidor.\nLa casa queda mas silenciosa.",
-  "🧳 **Maleta a la vista.**\n{name} se marcho.\nKarpindomo no pregunta, solo anota.",
-  "🕯️ **Se apago una vela.**\n{name} dejo la comunidad.\nKarpindomo deja la puerta entreabierta.",
-  "📋 **Baja en el registro.**\nQueda asentada la salida de {name}.\nKarpindomo usa la misma lapicera que no funciona.",
-  "🪑 **Silla vacia.**\n{name} se retiro.\nKarpindomo la deja ahi por si vuelve.",
-  "🍵 **Te servido en vano.**\n{name} ya no esta.\nKarpindomo se lo toma el mismo, sin rencor.",
-  "🎩 **Karpindomo inclina la cabeza.**\n{name} se retiro del servidor.\nFue un placer, aunque breve.",
+  "🚪 **Karpindomo abre la puerta.**\n{name} se fue del servidor.\nLa casa queda más silenciosa.",
+  "🧳 **Maleta a la vista.**\n{name} se marchó.\nKarpindomo no pregunta, sólo anota.",
+  "🕯️ **Se apagó una vela.**\n{name} dejó la comunidad.\nKarpindomo deja la puerta entreabierta.",
+  "🪑 **Silla vacía.**\n{name} cerró la puerta.\nKarpindomo deja la silla ahí por si vuelve.",
+  "🍵 **Té servido en vano.**\n{name} se despidió.\nKarpindomo se toma el té él mismo, sin rencor.",
+  "🎩 **Karpindomo inclina la cabeza.**\n{name} se marchó del servidor.\nFue un placer, aunque breve.",
   "🧹 **Barrido de despedida.**\n{name} se fue.\nKarpindomo barre despacio para no hacer ruido.",
-  "🫖 **Se enfria la tetera.**\n{name} ya no esta en la casa.\nKarpindomo sirve igual, por costumbre.",
-  "🗝️ **Llave devuelta.**\n{name} dejo el servidor.\nKarpindomo la cuelga en el mismo clavo.",
-  "🧐 **Karpindomo revisa el registro.**\n{name} figura como ido.\nNo piensa corregirlo.",
-  "🎻 **Se corto la musica.**\n{name} se marcho.\nKarpindomo sigue dirigiendo al aire.",
-  "🪞 **Espejo sin reflejo.**\n{name} se retiro.\nKarpindomo se arregla la corbata igual.",
-  "🌙 **Se apagan las luces del salon.**\n{name} se fue.\nKarpindomo espera un rato mas, por las dudas.",
-  "🫡 **Despedida con venia.**\n{name} abandono la comunidad.\nKarpindomo no opina: solo cierra el libro.",
-  "🍂 **Cayo una hoja.**\n{name} se retiro del servidor.\nKarpindomo la barre con respeto.",
+  "🫖 **Se enfría la tetera.**\n{name} dejó la comunidad.\nKarpindomo sirve igual, por costumbre.",
+  "🗝️ **Llave devuelta.**\n{name} dejó el servidor.\nKarpindomo cuelga la llave en el mismo clavo.",
+  "🎻 **Se cortó la música.**\n{name} se despidió del servidor.\nKarpindomo sigue dirigiendo al aire.",
+  "🪞 **Espejo sin reflejo.**\n{name} se fue.\nKarpindomo se arregla la corbata igual.",
+  "🌙 **Se apagan las luces del salón.**\n{name} se fue del servidor.\nKarpindomo espera un rato más, por las dudas.",
+  "🫡 **Despedida con venia.**\n{name} se despidió de la comunidad.\nKarpindomo no opina: sólo cierra el libro.",
+  "🍂 **Cayó una hoja.**\n{name} se marchó.\nKarpindomo la barre con respeto.",
+  "🪶 **Quedó una pluma en la mesa.**\n{name} se fue.\nKarpindomo la guarda en el cajón.",
+  "🐾 **Huellas en la alfombra.**\n{name} dejó el servidor.\nKarpindomo no las barre todavía.",
 ] as const;
 
 const KICK_TEMPLATES = [
