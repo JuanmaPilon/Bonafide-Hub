@@ -363,7 +363,7 @@ texto fijo, así el servidor no lee la misma frase dos veces:
 | Mensaje del loro | `postRandomMessage` | `BUTLER_OPENERS` + la frase que escribió el staff |
 | Burbuja del hub | `KarpindomoWidget` (web) | `KARPINDOMO_LINES` |
 
-Dos reglas para agregar frases:
+Cuatro reglas para agregar frases:
 
 1. **No perder datos.** El texto puede cambiar entero, pero lo que el aviso
    informa tiene que seguir estando: el id de la persona (`-# <@id>` en el pie del
@@ -378,6 +378,10 @@ Dos reglas para agregar frases:
    sola línea** que dice el hecho (`**{name} se fue del servidor.**`) y no llevan
    remate: cuando alguien se va, el aviso es la información. Kick y ban agregan
    `{moderator}` y `{reason}` en la misma línea.
+4. **Un emoji por categoría, no uno por frase.** 🏡 entrada, 🚪 salida (se fue
+   por su cuenta), 🥾 kick, 🔨 ban. El emoji es la señal de qué pasó: si cambia
+   en cada frase, en el canal todas se leen igual y hay que abrir el mensaje para
+   saber si fue una salida o un baneo. La variedad va en el texto.
 
 ## 4. Sistema de XP
 
