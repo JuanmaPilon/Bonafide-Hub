@@ -25,6 +25,16 @@ export function tintHex(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+// El color aclarado hacia blanco. Es el destello del neón (el punto brillante
+// que viaja por el borde): tiene que ser un tono propio y no una capa con alfa,
+// porque sobre el panel oscuro una transparencia se apaga en vez de brillar.
+export function brightenHex(hex: string, amount: number): string {
+  const [r, g, b] = rgbFromHex(hex);
+  const towardWhite = (channel: number) =>
+    Math.round(channel + (255 - channel) * amount);
+  return `rgb(${towardWhite(r)}, ${towardWhite(g)}, ${towardWhite(b)})`;
+}
+
 // Un rol puede venir sin color (0), con un color pleno o con DOS colores: los
 // degradados de Discord llegan en `colors` y el legacy `color` solo trae el
 // principal (y en algunos roles viene en 0).

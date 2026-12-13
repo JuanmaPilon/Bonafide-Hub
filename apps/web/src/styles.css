@@ -1111,7 +1111,9 @@ td .leaderboard-danger svg {
 .booster-ring {
   --booster-a: #f47fff;
   --booster-b: #5865f2;
+  --booster-shine: #ffd9ff;
   --booster-glow: rgba(244, 127, 255, 0.5);
+  --booster-glow-soft: rgba(244, 127, 255, 0.22);
   --booster-tint-a: rgba(244, 127, 255, 0.12);
   --booster-tint-b: rgba(88, 101, 242, 0.12);
   --ring-width: 2px;
@@ -1124,11 +1126,16 @@ td .leaderboard-danger svg {
   inset: calc(-1 * var(--ring-width));
   padding: var(--ring-width);
   border-radius: inherit;
+  /* El destello (un tono aclarado del color del rol) viaja dentro del degradado:
+     es lo que hace que el borde se lea como neón y no como un marco pintado. */
   background: conic-gradient(
     from var(--booster-angle),
-    var(--booster-a),
-    var(--booster-b),
-    var(--booster-a)
+    var(--booster-a) 0deg,
+    var(--booster-shine) 45deg,
+    var(--booster-b) 95deg,
+    var(--booster-a) 180deg,
+    var(--booster-b) 270deg,
+    var(--booster-a) 360deg
   );
   /* La máscara recorta el centro (content-box) y deja sólo el borde: sin esto
      el degradado quedaría como un disco tapando la foto. */
@@ -1142,6 +1149,9 @@ td .leaderboard-danger svg {
   mask-composite: exclude;
   filter: drop-shadow(0 0 6px var(--booster-glow));
   animation: booster-ring-spin 4s linear infinite;
+  /* Cada tarjeta arranca en un ángulo distinto (el delay negativo la deja ya
+     empezada) para que una fila de boosters no gire toda al mismo tiempo. */
+  animation-delay: var(--booster-spin-delay, 0s);
   pointer-events: none;
 }
 
@@ -1164,10 +1174,24 @@ td .leaderboard-danger svg {
 }
 
 /* En las cajas el borde queda quieto y sigue el mismo sentido que el nombre
-   (izquierda a derecha) en vez de girar. */
+   (izquierda a derecha) en vez de girar. Es el marco del panel: las tarjetas de
+   adentro sí giran. */
 .booster-ring--static::after {
   background: linear-gradient(100deg, var(--booster-a), var(--booster-b));
   animation: none;
+}
+
+/* En las tarjetas de Inicio el marco va más grueso y con un halo más abierto que
+   en el avatar o en la fila del ranking: son piezas grandes sobre el panel y con
+   1px de neón casi no se ve. */
+.home-member-card.booster-ring {
+  --ring-width: 1.5px;
+}
+
+.home-member-card.booster-ring::after {
+  filter:
+    drop-shadow(0 0 6px var(--booster-glow))
+    drop-shadow(0 0 16px var(--booster-glow-soft));
 }
 
 .leaderboard-table tr.booster-ring {
@@ -1195,9 +1219,17 @@ td .leaderboard-danger svg {
   }
 }
 
-/* Sobre blanco el halo del anillo se ve sucio: queda sólo la línea. */
+/* Sobre blanco el halo del anillo se ve sucio (queda sólo la línea) y el
+   destello casi blanco abriría un hueco en el borde: sin halo y con el degradado
+   de dos colores. */
 :root[data-theme="light"] .booster-ring::after {
   filter: none;
+  background: conic-gradient(
+    from var(--booster-angle),
+    var(--booster-a),
+    var(--booster-b),
+    var(--booster-a)
+  );
 }
 
 /* ── Módulo de XP (Admin) ──────────────────────────────────────────

@@ -69,6 +69,7 @@ import { RaidLogsBoard } from "./RaidLogsBoard";
 import { FormSwitch } from "./FormSwitch";
 import { NumberInput } from "./NumberInput";
 import {
+  brightenHex,
   roleChipClass,
   roleChipStyle,
   roleColorHex,
@@ -8590,7 +8591,9 @@ function boosterColorVars(
   return {
     "--booster-a": color,
     "--booster-b": secondary,
+    "--booster-shine": brightenHex(color, 0.7),
     "--booster-glow": tintHex(color, 0.5),
+    "--booster-glow-soft": tintHex(color, 0.22),
     "--booster-tint-a": tintHex(color, 0.12),
     "--booster-tint-b": tintHex(secondary, 0.12),
   } as CSSProperties;
@@ -8716,11 +8719,15 @@ function HomeView({
           <p className="admin-empty">Aún no hay boosters registrados.</p>
         ) : (
           <div className="home-card-grid">
-            {boosters.map((booster) => (
+            {boosters.map((booster, index) => (
               <article
-                className="home-member-card booster-ring booster-ring--border booster-ring--inside booster-ring--static"
+                className="home-member-card booster-ring booster-ring--border booster-ring--inside"
                 key={booster.userId}
-                style={boosterColorVars(boosterRole)}
+                style={{
+                  ...boosterColorVars(boosterRole),
+                  // Desfase por tarjeta: el neón de la fila no gira al unísono.
+                  "--booster-spin-delay": `${-(index * 0.45).toFixed(2)}s`,
+                } as CSSProperties}
               >
                 {booster.avatarUrl ? (
                   <span className="booster-ring avatar-ring">

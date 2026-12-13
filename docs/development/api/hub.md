@@ -86,9 +86,14 @@ Boosters de Nitro: `GET /guilds/:guildId/boosters`
 El payload trae, además de la lista, `boosterRole`: los dos colores del rol de
 Server Booster tal como están en Discord (se lo reconoce por
 `tags.premium_subscriber`, nunca por nombre). Con esos colores el nombre de cada
-booster va en degradado en Inicio y el avatar lleva el anillo neón que gira en el
-ranking. Si el rol no se pudo leer, la web cae a los canónicos de Discord
-(`#f47fff → #5865f2`).
+booster va en degradado en Inicio y su tarjeta, su avatar y su fila del ranking
+llevan el **anillo neón**: un degradado cónico que gira con un destello —el mismo
+color aclarado, calculado en JS— viajando por el borde. Cada tarjeta arranca en un
+ángulo distinto (`--booster-spin-delay`) para que la fila no gire al unísono; el
+marco del panel que las contiene queda quieto. Con `prefers-reduced-motion` el
+anillo se congela y en el tema claro pierde el halo y el destello (sobre blanco el
+blanco abre un hueco en el borde). Si el rol no se pudo leer, la web cae a los
+canónicos de Discord (`#f47fff → #5865f2`).
 
 Home: la tarjeta principal son los **boosters** (los que bancan el server, con
 el acento de Nitro, el contador de boosts y una tarjeta por miembro —
