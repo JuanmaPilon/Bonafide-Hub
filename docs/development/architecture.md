@@ -38,8 +38,9 @@ construyó, ver [process.md](process.md).
 - Home (tarjeta de boosters al frente y, debajo, tres tarjetas: el podio por
   nivel, los raid leads y los activos del mes), dashboard, comunicados, raids
   (roster y logs), eventos, karuta, torneos (por ahora sólo el cartel de "Bajo
-  mantenimiento"), sugerencias y perfil. Home y Perfil no son módulos apagables:
-  son la puerta y la ficha de cada persona
+  mantenimiento") y perfil. Home y Perfil no son módulos apagables: son la
+  puerta y la ficha de cada persona. El envío de sugerencias no es un módulo: es
+  una ventana que abre la burbuja de Karpindomo
 - La barra de navegación es **Home + los módulos activos + Admin**. Admin no va
   entre los módulos: vive al lado del chip del perfil, con su submenú anclado a la
   derecha (`right: 0`) para no salirse de la pantalla
@@ -332,12 +333,15 @@ Web -> GET /guilds/:guildId/admin-access -> { owner, modules }
 ## 15. Sugerencias del hub (web -> DM)
 
 ```text
-Web (tab Sugerencias) -> POST /guilds/:guildId/suggestions
+Web (burbuja de Karpindomo) -> POST /guilds/:guildId/suggestions
    -> API resuelve destinatarios:
       suggestionsDmTiers (rangos owner/admin/officer)
       (si no hay ninguno, cae al owner de la guild)
    -> envía el DM por Discord
 ```
+
+El formulario vive en una ventana que abre la burbuja del mayordomo, no en un
+módulo del nav: la acción se hace una vez cada tanto y no merecía una pestaña.
 
 ## 16. Tema claro/oscuro y widget de Karpindomo
 

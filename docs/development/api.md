@@ -122,7 +122,7 @@ Config guild: `GET/PATCH /guilds/:guildId/config`
 
 Permisos de staff (acceso del Admin del hub): `GET /guilds/:guildId/admin-access` → `{ owner, modules }` (qué módulos del Admin puede ver el usuario según su rol de Discord; el owner siempre tiene todo)
 
-Sugerencias del hub: `POST /guilds/:guildId/suggestions` → la API la envía por DM a los rangos configurados en `suggestionsDmTiers` (`owner`, `admin` y/o `officer`). Si no hay rangos seleccionados, se usa el owner.
+Sugerencias del hub: `POST /guilds/:guildId/suggestions` → la API la envía por DM a los rangos configurados en `suggestionsDmTiers` (`owner`, `admin` y/o `officer`). Si no hay rangos seleccionados, se usa el owner. Lo llama la ventana que abre la burbuja de Karpindomo (antes era un módulo del nav).
 
 Torneos: la pestaña existe en el hub con el cartel de "Bajo mantenimiento" y no
 tiene endpoints todavía. El módulo está en la lista blanca (`enabledModules`), así

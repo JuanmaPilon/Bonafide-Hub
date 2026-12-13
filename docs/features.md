@@ -77,11 +77,6 @@ las wishlists), las colecciones de cada uno y una guía de los comandos de Karut
 El lugar está reservado en el menú con el cartel de **bajo mantenimiento**: la
 pestaña existe, el contenido todavía no.
 
-### Sugerencias
-
-Un formulario que llega por mensaje privado a los rangos que el staff haya
-elegido.
-
 ### Perfil, tema y Karpindomo
 
 El chip del usuario abre su **perfil** a todo el ancho: la portada de Discord con
@@ -89,10 +84,11 @@ el avatar, el nombre y los roles con sus colores, el nivel y el puesto en el
 ranking, y dos bloques de actividad: cuánta XP, mensajes y voz lleva (más lo que
 sumó en el mes) y los **juegos más jugados** con sus portadas.
 
-Hay tema claro y oscuro, y una burbuja de chat de **Karpindomo**, el asistente de
-la comunidad, que aparece con frases cada tanto. Su nombre completo es
-**D.E.R.E.K. — Desperuanizador Elegante, Regordete y Educado, Karpindomo**: el
-cargo formal es para el acta, el nombre corto es para el canal.
+Hay tema claro y oscuro, y una burbuja de chat de **Karpindomo**, el mayordomo de
+la comunidad, que aparece con frases cada tanto. Desde la burbuja se manda una
+**sugerencia al staff**: abre una ventana con título y texto y la envía por
+mensaje privado a los rangos que el staff haya elegido. Antes era un módulo del
+menú; se fue para que esa acción viva donde el mayordomo ya está hablando.
 
 ### Panel Admin
 

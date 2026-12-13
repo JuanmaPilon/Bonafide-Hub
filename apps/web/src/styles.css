@@ -482,10 +482,10 @@ a:hover {
 }
 
 /* ── Menú del nav de Eventos ─────────────────────────────────────────
-   A diferencia de los otros módulos, este submenú es dinámico: arriba el alta
-   de un evento (solo con permiso para crear) y después cada evento abierto, del
-   más cercano al más lejano. Con muchos eventos se scrollea en vez de crecer
-   sin límite (el menú vive colgado del topbar). */
+   A diferencia de los otros módulos, este submenú es dinámico: cada evento
+   abierto, del más cercano al más lejano. El alta vive en la página del módulo.
+   Con muchos eventos se scrollea en vez de crecer sin límite (el menú vive
+   colgado del topbar). */
 .nav-submenu-events {
   min-width: 260px;
   max-width: 340px;
@@ -493,13 +493,7 @@ a:hover {
   overflow-y: auto;
 }
 
-.nav-sublink-icon {
-  flex: 0 0 auto;
-  font-size: 1rem;
-}
-
-.nav-sublink-event,
-.nav-sublink-new {
+.nav-sublink-event {
   justify-content: flex-start;
   gap: 8px;
 }
@@ -516,11 +510,6 @@ a:hover {
   color: var(--muted);
   font-size: 0.76rem;
   opacity: 0.8;
-}
-
-.nav-sublink-new {
-  color: var(--text);
-  font-weight: 600;
 }
 
 .nav-submenu-empty {
@@ -9278,12 +9267,12 @@ select.list-order {
   justify-content: space-between;
 }
 
-/* ---------- Sugerencias ---------- */
+/* El formulario de sugerencia vive en la ventana que abre la burbuja de
+   Karpindomo; acá sólo quedan el campo y su rótulo. */
 
 .suggestions-view {
   display: grid;
   gap: 14px;
-  max-width: 640px;
 }
 
 .suggestions-field {
@@ -9309,9 +9298,28 @@ select.list-order {
   padding: 11px 12px;
 }
 
-.suggestions-actions {
+/* Acción dentro de la burbuja: el mismo lenguaje que la burbuja (sin caja
+   blanca ni botón azul, que ahí se lee como un aviso del sistema). */
+.karpindomo-bubble-action {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 208, 143, 0.55);
+  background: rgba(12, 18, 32, 0.32);
+  color: #ffe6bf;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.karpindomo-bubble-action:hover {
+  border-color: #ffd08f;
+  background: rgba(12, 18, 32, 0.5);
+  color: #fff;
 }
 
 /* Destinatarios de sugerencias: persona + rangos (config del servidor) */

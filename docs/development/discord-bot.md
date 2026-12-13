@@ -341,10 +341,10 @@ Karpindomo es el mayordomo de la comunidad: un capincho que habla en "usted", di
 "Señor/Senior", arranca con un emoji y cierra con un remate. No es cosmético: es
 la voz del bot en todos los avisos que la gente ve.
 
-Su nombre completo es el chiste: **D.E.R.E.K. — Desperuanizador Elegante,
-Regordete y Educado, Karpindomo**. En el acta es el D.E.R.E.K.; en el canal es
-Karpindomo. Varias frases lo presentan con el nombre entero o con las siglas: es
-la forma de que el chiste circule sin colarlo en todas.
+Su nombre es **Karpindomo** y no tiene cargo largo: el chiste de las siglas
+(D.E.R.E.K. — Desperuanizador Elegante, Regordete y Educado) se retiró con el
+nombre viejo del bot. En los textos aparece como "Karpindomo" o como "el
+mayordomo", alternando para no repetir el mismo arranque en dos avisos seguidos.
 
 Cada aviso sale de un **repertorio** (`pickRandom` sobre un array) en vez de un
 texto fijo, así el servidor no lee la misma frase dos veces:

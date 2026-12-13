@@ -273,7 +273,6 @@ type HubTab =
   | "karuta"
   | "torneos"
   | "perfil"
-  | "sugerencias"
   | "admin";
 
 const VALID_TABS: HubTab[] = [
@@ -285,7 +284,6 @@ const VALID_TABS: HubTab[] = [
   "karuta",
   "torneos",
   "perfil",
-  "sugerencias",
   "admin",
 ];
 
@@ -327,11 +325,6 @@ const HUB_MODULES: Array<{
     key: "torneos",
     label: "Torneos",
     description: "Torneos de la comunidad (en mantenimiento).",
-  },
-  {
-    key: "sugerencias",
-    label: "Sugerencias",
-    description: "Sugerencias para el staff.",
   },
 ];
 
@@ -857,10 +850,10 @@ const KARPINDOMO_LINES: string[] = [
   "Señor, un karpincho llegó tarde, sin comida y sin encantamientos",
   "Señor, el karpincho reclama que su clase no está en el meta",
   "Señor, el karpincho sigue esperando que le devuelva la pala del jardín",
-  "Señor, el D.E.R.E.K. solicita audiencia antes del pull",
-  "Señor, un karpincho dice ser el D.E.R.E.K. y nadie lo autorizó",
-  "Señor, Desperuanizador Elegante, Regordete y Educado pide la palabra",
-  "Señor, el D.E.R.E.K. tomó nota de algo y ya olvidó de qué",
+  "Señor, Karpindomo solicita audiencia antes del pull",
+  "Señor, un karpincho dice ser el mayordomo y nadie lo autorizó",
+  "Señor, Karpindomo pide la palabra y no piensa esperar",
+  "Señor, Karpindomo tomó nota de algo y ya olvidó de qué",
   "Señor, un karpincho se ofreció a manejar los tiempos del pull y ya falló dos",
   "Señor, el karpincho insiste en que el AFK es una sala VIP del raid",
   "Señor, hay un karpincho que dice tener contactos entre los officers",
@@ -871,23 +864,27 @@ const KARPINDOMO_LINES: string[] = [
   "Señor, los karpinchos piden que el próximo intento sea el bueno",
 ];
 
-// Nombre completo del mayordomo, tal como figura en la documentación.
-const KARPINDOMO_TITLE =
-  "Desperuanizador Elegante, Regordete y Educado, Karpindomo";
+// Karpindomo se presenta así desde que el bot dejó el cargo largo: el chiste
+// de las siglas se fue con el nombre viejo.
+const KARPINDOMO_TITLE = "El mayordomo de la casa";
 
 // Widget de Karpindomo: un botón flotante estilo burbuja de chat (como los
 // widgets de ayuda), que se abre con un mensaje random. No usa clases ni
-// layout de "popup", así los bloqueadores de publicidad no lo esconden.
+// layout de "popup", así los bloqueadores de publicidad no lo esconden. Desde
+// acá también se manda una sugerencia al staff: el módulo del nav se fue y el
+// formulario vive en la burbuja, que es donde el mayordomo ya habla.
 function KarpindomoWidget({
   msg,
   open,
   onToggle,
   onClose,
+  onSuggest,
 }: {
   msg: string;
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
+  onSuggest: () => void;
 }) {
   return (
     <div className="karpindomo-widget">
@@ -909,8 +906,16 @@ function KarpindomoWidget({
               ✕
             </button>
           </div>
-          <span className="karpindomo-bubble-title">D.E.R.E.K. · {KARPINDOMO_TITLE}</span>
+          <span className="karpindomo-bubble-title">{KARPINDOMO_TITLE}</span>
           <p>{msg}</p>
+          <button
+            className="karpindomo-bubble-action"
+            onClick={onSuggest}
+            type="button"
+          >
+            <ChatCircleDots aria-hidden="true" size={16} weight="bold" />
+            Mandar una sugerencia
+          </button>
         </div>
       ) : null}
       <button
@@ -923,6 +928,105 @@ function KarpindomoWidget({
         <img className="karpindomo-fab-icon" src="/karpindomo.png" alt="" />
       </button>
     </div>
+  );
+}
+
+// Ventana de sugerencia: el mismo formulario que tenía el módulo, con la base y
+// el pie de guardado que usa todo el hub.
+function SuggestionModal({
+  onClose,
+  onSubmit,
+}: {
+  onClose: () => void;
+  onSubmit: (title: string, text: string) => Promise<boolean>;
+}) {
+  const [title, setTitle] = useState("");
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  async function send(): Promise<void> {
+    setSending(true);
+    const sent = await onSubmit(title.trim(), text.trim());
+    setSending(false);
+    if (sent) {
+      onClose();
+    }
+  }
+
+  return (
+    <ModalPortal>
+      <div className="modal-overlay" onClick={onClose}>
+        <div
+          aria-modal="true"
+          className="modal"
+          onClick={(event) => event.stopPropagation()}
+          role="dialog"
+        >
+          <header className="modal-head">
+            <h4>
+              <ChatCircleDots aria-hidden="true" weight="fill" />
+              Sugerencia para el staff
+            </h4>
+            <button
+              aria-label="Cerrar"
+              className="icon-button"
+              onClick={onClose}
+              title="Cerrar"
+              type="button"
+            >
+              <X aria-hidden="true" className="icon-button-icon" weight="bold" />
+            </button>
+          </header>
+          <div className="suggestions-view">
+            <label className="suggestions-field">
+              <span>Título</span>
+              <input
+                autoFocus
+                className="input"
+                maxLength={120}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder="Título de la sugerencia"
+                value={title}
+              />
+            </label>
+            <label className="suggestions-field">
+              <span>Texto</span>
+              <textarea
+                className="textarea"
+                maxLength={2000}
+                onChange={(event) => setText(event.target.value)}
+                placeholder="Detalle de la sugerencia"
+                rows={6}
+                value={text}
+              />
+            </label>
+          </div>
+          <div className="admin-save">
+            <button className="ghost-button small" onClick={onClose} type="button">
+              Cancelar
+            </button>
+            <button
+              className="primary-button"
+              disabled={sending || !title.trim() || !text.trim()}
+              onClick={() => void send()}
+              type="button"
+            >
+              {sending ? "Enviando…" : "Enviar sugerencia"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </ModalPortal>
   );
 }
 
@@ -6511,10 +6615,6 @@ function tabLabel(tab: HubTab): string {
     return "Perfil";
   }
 
-  if (tab === "sugerencias") {
-    return "Sugerencias";
-  }
-
   return "Admin";
 }
 
@@ -6568,10 +6668,6 @@ function panelTitle(tab: HubTab): string {
 
   if (tab === "perfil") {
     return "Perfil";
-  }
-
-  if (tab === "sugerencias") {
-    return "Sugerencias";
   }
 
   return "Panel de Admin";
@@ -9600,9 +9696,6 @@ function App() {
     | "karuta"
     | null
   >(null);
-  const [sendingSuggestion, setSendingSuggestion] = useState(false);
-  const [suggestionTitle, setSuggestionTitle] = useState("");
-  const [suggestionText, setSuggestionText] = useState("");
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [boosters, setBoosters] = useState<GuildBooster[]>([]);
@@ -9827,6 +9920,8 @@ function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [karpindomoMsg, setKarpindomoMsg] = useState(KARPINDOMO_LINES[0] ?? "");
   const [karpindomoOpen, setKarpindomoOpen] = useState(false);
+  // La sugerencia sale de la burbuja del mayordomo (el módulo del nav se fue).
+  const [suggestionOpen, setSuggestionOpen] = useState(false);
   // Menú del topbar en pantallas angostas. Ahí el nav completo no entra: ocho
   // módulos en una barra de 390 px se parten en tres filas y se comen un cuarto
   // de la pantalla. Abajo de 1024 px el nav pasa a un panel que se abre con el
@@ -12044,27 +12139,23 @@ function App() {
     );
   }
 
-  async function handleSendSuggestion(): Promise<void> {
+  // Devuelve si se envió: la ventana se cierra sola cuando salió bien y se
+  // queda abierta (con el texto) cuando falló.
+  async function handleSendSuggestion(
+    title: string,
+    text: string,
+  ): Promise<boolean> {
     if (!selectedGuildId) {
-      return;
+      return false;
     }
-    const title = suggestionTitle.trim();
-    const text = suggestionText.trim();
-    if (!title || !text) {
-      pushToast("Faltan el título y el texto.", "error");
-      return;
-    }
-    setSendingSuggestion(true);
     try {
       await submitSuggestion(selectedGuildId, title, text);
-      setSuggestionTitle("");
-      setSuggestionText("");
       pushToast("Sugerencia enviada al staff.", "success");
+      return true;
     } catch (error) {
       void error;
       pushToast("No se pudo enviar la sugerencia.", "error");
-    } finally {
-      setSendingSuggestion(false);
+      return false;
     }
   }
 
@@ -13594,23 +13685,6 @@ function App() {
           >
             {isEvents ? (
               <>
-                {canAccess("eventos") ? (
-                  <button
-                    className="nav-sublink nav-sublink-new"
-                    onClick={() => {
-                      startNewEvent();
-                      setNavOpen(false);
-                    }}
-                    type="button"
-                  >
-                    <Plus
-                      aria-hidden="true"
-                      weight="bold"
-                      className="nav-sublink-icon"
-                    />
-                    Nuevo evento
-                  </button>
-                ) : null}
                 {navEventMenu.map((entry) => (
                   <button
                     className={`nav-sublink nav-sublink-event${activeTab === "eventos" && eventKey === entry.id ? " active" : ""}`}
@@ -13672,6 +13746,16 @@ function App() {
           open={karpindomoOpen}
           onToggle={() => setKarpindomoOpen((value) => !value)}
           onClose={() => setKarpindomoOpen(false)}
+          onSuggest={() => {
+            setKarpindomoOpen(false);
+            setSuggestionOpen(true);
+          }}
+        />
+      ) : null}
+      {suggestionOpen ? (
+        <SuggestionModal
+          onClose={() => setSuggestionOpen(false)}
+          onSubmit={handleSendSuggestion}
         />
       ) : null}
       <header className={`topbar${navOpen ? " topbar--menu" : ""}`}>
@@ -16159,43 +16243,6 @@ function App() {
                 <div className="module-maintenance">
                   <HourglassSimple aria-hidden="true" weight="fill" />
                   <h3>Bajo mantenimiento</h3>
-                </div>
-              ) : activeTab === "sugerencias" ? (
-                <div className="suggestions-view">
-                  <label className="suggestions-field">
-                    <span>Título</span>
-                    <input
-                      className="input"
-                      value={suggestionTitle}
-                      onChange={(event) =>
-                        setSuggestionTitle(event.target.value)
-                      }
-                      placeholder="Título de la sugerencia"
-                      maxLength={120}
-                    />
-                  </label>
-                  <label className="suggestions-field">
-                    <span>Texto</span>
-                    <textarea
-                      className="textarea"
-                      rows={6}
-                      value={suggestionText}
-                      onChange={(event) =>
-                        setSuggestionText(event.target.value)
-                      }
-                      placeholder="Detalle de la sugerencia"
-                      maxLength={2000}
-                    />
-                  </label>
-                  <div className="suggestions-actions">
-                    <button
-                      className="primary-button"
-                      onClick={() => void handleSendSuggestion()}
-                      disabled={sendingSuggestion}
-                    >
-                      {sendingSuggestion ? "Enviando…" : "Enviar sugerencia"}
-                    </button>
-                  </div>
                 </div>
               ) : activeTab === "karuta" ? (
                 <div className="karuta-view">
