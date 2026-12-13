@@ -85,10 +85,12 @@ ranking, y dos bloques de actividad: cuánta XP, mensajes y voz lleva (más lo q
 sumó en el mes) y los **juegos más jugados** con sus portadas.
 
 Hay tema claro y oscuro, y una burbuja de chat de **Karpindomo**, el mayordomo de
-la comunidad, que aparece con frases cada tanto. Desde la burbuja se manda una
-**sugerencia al staff**: abre una ventana con título y texto y la envía por
-mensaje privado a los rangos que el staff haya elegido. Antes era un módulo del
-menú; se fue para que esa acción viva donde el mayordomo ya está hablando.
+la comunidad, que aparece con frases cada tanto: todas con el mismo molde
+("Señor, …") y en jerga peruana, como el resto de sus avisos. Desde la burbuja se
+manda una **sugerencia para los admins**: se escribe el título y el detalle en un
+composer (el cuerpo crece mientras escribís, con contador), y llega por mensaje
+privado a los rangos que el staff haya elegido. Antes era un módulo del menú; se
+fue para que esa acción viva donde el mayordomo ya está hablando.
 
 ### Panel Admin
 

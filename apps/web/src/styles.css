@@ -16,6 +16,10 @@
   --rlb-list-fade: rgba(7, 13, 24, 0.92);
   --rlb-scroll-thumb: rgba(148, 172, 228, 0.38);
   --panel-border: rgba(124, 152, 216, 0.24);
+  /* Superficie de un campo de texto sobre una ventana: en el tema claro tiene
+     que ser blanca (el modal también lo es), y en el oscuro un poco más oscura
+     que el modal para que el campo se distinga de la superficie. */
+  --surface-input: rgba(10, 16, 31, 0.88);
   /* Ancho de la estructura: la barra de navegación y el contenido de la página
      usan el MISMO valor, así los bordes de las cajas quedan alineados con el
      logo y con el chip del usuario. Se subió de 1320 a 1680 cuando la nav sumó
@@ -9267,35 +9271,80 @@ select.list-order {
   justify-content: space-between;
 }
 
-/* El formulario de sugerencia vive en la ventana que abre la burbuja de
-   Karpindomo; acá sólo quedan el campo y su rótulo. */
+/* Composer de la sugerencia: la ventana que abre la burbuja de Karpindomo. Se
+   escribe como en un chat (título grande sin caja, cuerpo que crece solo) en vez
+   de dos campos con rótulo, y el pie dice a quién llega y cuánto falta. */
 
-.suggestions-view {
+.modal.suggestion-modal {
+  width: min(560px, 96vw);
+}
+
+.suggestion-composer {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 
-.suggestions-field {
-  display: grid;
-  gap: 7px;
-}
-
-.suggestions-field span {
-  color: #bdd8d2;
-  font-size: 0.84rem;
-}
-
-.suggestions-field .textarea {
+.suggestion-title {
   width: 100%;
-  resize: vertical;
-  min-height: 140px;
-  font-family: inherit;
-  line-height: 1.5;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: rgba(10, 16, 31, 0.88);
+  border: none;
+  border-bottom: 1px solid var(--panel-border);
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
-  padding: 11px 12px;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 0 0 10px;
+}
+
+.suggestion-title::placeholder {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.suggestion-title:focus {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+
+.suggestion-body {
+  width: 100%;
+  min-height: 120px;
+  max-height: 320px;
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  background: var(--surface-input);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  padding: 12px 14px;
+  resize: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.suggestion-body::placeholder {
+  color: var(--muted);
+}
+
+.suggestion-body:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.suggestion-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.suggestion-meta strong {
+  color: var(--text);
+  font-weight: 600;
 }
 
 /* Acción dentro de la burbuja: el mismo lenguaje que la burbuja (sin caja
@@ -11077,8 +11126,7 @@ select.list-order {
 :root[data-theme="light"] input:not([type="checkbox"]),
 :root[data-theme="light"] .comm-form input,
 :root[data-theme="light"] .comm-form .select,
-:root[data-theme="light"] .comm-form .textarea,
-:root[data-theme="light"] .suggestions-field .textarea {
+:root[data-theme="light"] .comm-form .textarea {
   background: var(--surface-input);
   color: var(--text);
 }
@@ -11163,7 +11211,6 @@ select.list-order {
 :root[data-theme="light"] .event-date-field > span,
 :root[data-theme="light"] .role-multiselect-field > span,
 :root[data-theme="light"] .comm-form label span,
-:root[data-theme="light"] .suggestions-field span,
 :root[data-theme="light"] .event-report-people > span {
   color: #43516d;
 }

@@ -808,60 +808,61 @@ function KarutaAlbumCard({
   );
 }
 
-// Frases random de Karpindomo en el widget flotante (humor "anuncios"). Se
-// elige una al abrir la burbuja: mucho texto acá es lo que hace que el chiste
-// no se repita.
+// Frases random de Karpindomo en el widget flotante (humor "anuncios"). Una
+// sola línea y siempre con el mismo molde ("Señor, …"), como los demás
+// repertorios del mayordomo: es lo que hace que se lea como él y no como una
+// lista de chistes sueltos. La jerga es peruana y de la vida diaria (jato,
+// floro, chamba, causa, mostro, la pinga); lo de raid quedó como excepción.
 const KARPINDOMO_LINES: string[] = [
-  "Señor, hay karpinchos de su zona buscando grupo para la raid",
-  "Señor, encontré karpinchos dispuestos a farmear con usted",
-  "Señor, un karpincho pregunta si todavía hay lugar en el bench",
-  "Señor, el karpincho del vecino le quiere robar el loot",
-  "Señor, hay un karpincho haciendo fila para el próximo pull",
-  "Señor, los karpinchos armaron un pug y no lo invitaron",
-  "Señor, hay tres karpinchos en el bench y un capincho infiltrado",
-  "Señor, el karpincho jura que su parse es de otro personaje",
-  "Señor, el karpincho pidió core y llevamos tres wipes desde que entró",
-  "Señor, el karpincho insiste con que sabe curar en mítico",
-  "Señor, hay un karpincho con el BiS incompleto y muchas excusas",
-  "Señor, los karpinchos quieren entrar a la raid y no dan los números",
-  "Señor, el karpincho avisó que no venía cuando ya habíamos wipeado",
-  "Señor, un karpincho se quedó dormido en el canal de voz del raid",
-  "Señor, el karpincho se comió el cooldown defensivo y culpa al lag",
-  "Señor, un karpincho se anotó a la raid sin leer las reglas del loot",
-  "Señor, el karpincho dice que él solo hacía presencia en el pull",
-  "Señor, el karpincho simuló su personaje y le dio menos que en el Details",
-  "Señor, el karpincho asegura que el pasto estaba mejor en la expansión anterior",
-  "Señor, el karpincho dice que el AFK estaba ocupado crafteando",
-  "Señor, el karpincho insiste en que el wipe fue por los healers",
-  "Señor, hay un karpincho mirando el Details desde hace una hora",
-  "Señor, el karpincho cambió de spec y no le avisó al raid lead",
-  "Señor, un karpincho se quedó con la llave de la sala trancada",
-  "Señor, el karpincho afirma que el log estaba mal subido",
-  "Señor, el karpincho se disfrazó de raid lead y casi arranca el pull",
-  "Señor, el karpincho duda de su build y usa la de la guía igual",
-  "Señor, un karpincho se ofreció a liderar el raid y ya perdió dos pulls",
-  "Señor, el karpincho pide que le cuenten el pull anterior porque se distrajo",
-  "Señor, hay un karpincho tirando flask en el trash",
-  "Señor, el karpincho jura que hace más daño sin las gemas",
-  "Señor, los karpinchos quieren el loot por sorteo y no por parse",
-  "Señor, el karpincho se anotó de tank y murió en el primer pull",
-  "Señor, hay un karpincho pidiendo summon al otro lado del mapa",
-  "Señor, el karpincho dice que el boss estaba bugueado",
-  "Señor, un karpincho llegó tarde, sin comida y sin encantamientos",
-  "Señor, el karpincho reclama que su clase no está en el meta",
-  "Señor, el karpincho sigue esperando que le devuelva la pala del jardín",
-  "Señor, Karpindomo solicita audiencia antes del pull",
-  "Señor, un karpincho dice ser el mayordomo y nadie lo autorizó",
-  "Señor, Karpindomo pide la palabra y no piensa esperar",
-  "Señor, Karpindomo tomó nota de algo y ya olvidó de qué",
-  "Señor, un karpincho se ofreció a manejar los tiempos del pull y ya falló dos",
-  "Señor, el karpincho insiste en que el AFK es una sala VIP del raid",
-  "Señor, hay un karpincho que dice tener contactos entre los officers",
-  "Señor, un karpincho se anotó al bench y ahora reclama el core",
-  "Señor, el karpincho pide que no lo cambien de grupo porque pierde el buff",
-  "Señor, hay un karpincho esperando que termine el pull para avisar que llegó",
-  "Señor, el karpincho dice que en su otra guild esto no pasaba",
-  "Señor, los karpinchos piden que el próximo intento sea el bueno",
+  "Señor, hay un karpincho en el jato que no piensa salir",
+  "Señor, ese pata lleva media hora floriando y no manda nada",
+  "Señor, la chamba está la pinga y usted acá mirando el hub",
+  "Señor, un huevón borró el canal y le echó la culpa al gato",
+  "Señor, hay un chibolo preguntando si esto es gratis",
+  "Señor, el mostro del barrio quiere entrar y no tiene ni nick",
+  "Señor, alguien pidió ceviche a las tres de la mañana",
+  "Señor, un cojudo dejó el micrófono abierto toda la noche",
+  "Señor, un conchudo pide admin porque dice que tiene carisma",
+  "Señor, la chicha morada se acabó y el ánimo también",
+  "Señor, ese causa escribe todo en mayúsculas cuando se enoja",
+  "Señor, hay un pendejo haciendo floro en el general otra vez",
+  "Señor, un pata se ofendió por un emoji y juró no volver",
+  "Señor, hay roche en el canal de voz y son las cinco de la mañana",
+  "Señor, ese choro prometió traer gente y trajo excusas",
+  "Señor, la yara está la pinga: nadie quiere hacer nada",
+  "Señor, un mostro mandó un audio de nueve minutos",
+  "Señor, hay un karpincho que dice 'ya pe' y no hace nada",
+  "Señor, ese pata se cambió el nick y ya no sé quién es",
+  "Señor, un chibolo entró, saludó y se fue sin decir nada",
+  "Señor, el que se fue volvió con otro nombre y la misma cara",
+  "Señor, ese cojudo escribió 'hola' y espera respuesta desde ayer",
+  "Señor, hay un huevón copiando el hub a mano como los antiguos",
+  "Señor, la palta se la llevó el que juraba que no comía",
+  "Señor, un pata promete lamerle el culo al que lo haga officer",
+  "Señor, hay un karpincho tirando mierda del server y sigue acá",
+  "Señor, ese causa pidió un canal privado para tres personas",
+  "Señor, un taya se quedó dormido con el micrófono abierto",
+  "Señor, el mango se acabó y la paciencia también",
+  "Señor, un pata se apellida Karpincho y ahora es celebridad",
+  "Señor, alguien encargó anticuchos para cuarenta y somos seis",
+  "Señor, ese chibolo jura que vio el server en TikTok",
+  "Señor, hay un pata que responde 'de una' y nunca aparece",
+  "Señor, un conchudo reaccionó con una papa a todo el canal",
+  "Señor, un mostro pidió 'que hable el dueño' y el dueño es usted",
+  "Señor, hay un karpincho en la puerta diciendo que es de la casa",
+  "Señor, ese pata se fue a la chamba y volvió en diciembre",
+  "Señor, un cojudo tiene el server en visto desde marzo",
+  "Señor, hay un chibolo preguntando cuánto cuesta el rango",
+  "Señor, se cayó el bot y nadie lo notó hasta ahora",
+  "Señor, un pata armó ceviche y se armó el caos",
+  "Señor, el jato está lleno de gente que nunca dice nada",
+  "Señor, alguien pidió chicha y le trajeron Inca Kola",
+  "Señor, hay un karpincho que se ríe solo en el canal de voz",
+  "Señor, un choro se ofreció a moderar y pidió sueldo",
+  "Señor, la reunión de admins fue un silencio de cuarenta minutos",
+  "Señor, hay un huevón que cambia de opinión cada tres mensajes",
+  "Señor, ese causa entró, pidió plata y se fue",
+  "Señor, un mostro dice que en su jato esto era mejor",
 ];
 
 // Karpindomo se presenta así desde que el bot dejó el cargo largo: el chiste
@@ -931,8 +932,9 @@ function KarpindomoWidget({
   );
 }
 
-// Ventana de sugerencia: el mismo formulario que tenía el módulo, con la base y
-// el pie de guardado que usa todo el hub.
+// Ventana de sugerencia: se escribe como en un chat —título grande sin caja y
+// cuerpo que crece solo— en vez de dos campos con rótulo. El pie dice a quién
+// llega y cuánto queda del límite; el botón no se habilita hasta que hay algo.
 function SuggestionModal({
   onClose,
   onSubmit,
@@ -943,6 +945,22 @@ function SuggestionModal({
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
+  const titleMax = 120;
+  const textMax = 2000;
+  const canSend = title.trim().length > 0 && text.trim().length > 0;
+
+  // El cuerpo crece con el texto hasta un tope; pasado eso scrollea adentro.
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) {
+      return;
+    }
+    el.style.height = "auto";
+    // +2 de aire: con la altura exacta del contenido el navegador redondea para
+    // arriba y aparece un scroll de 2 px en cada texto largo.
+    el.style.height = `${Math.min(el.scrollHeight + 2, 320)}px`;
+  }, [text]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -955,6 +973,9 @@ function SuggestionModal({
   }, [onClose]);
 
   async function send(): Promise<void> {
+    if (!canSend || sending) {
+      return;
+    }
     setSending(true);
     const sent = await onSubmit(title.trim(), text.trim());
     setSending(false);
@@ -968,14 +989,14 @@ function SuggestionModal({
       <div className="modal-overlay" onClick={onClose}>
         <div
           aria-modal="true"
-          className="modal"
+          className="modal suggestion-modal"
           onClick={(event) => event.stopPropagation()}
           role="dialog"
         >
           <header className="modal-head">
             <h4>
               <ChatCircleDots aria-hidden="true" weight="fill" />
-              Sugerencia para el staff
+              Sugerencia para los admins
             </h4>
             <button
               aria-label="Cerrar"
@@ -987,29 +1008,38 @@ function SuggestionModal({
               <X aria-hidden="true" className="icon-button-icon" weight="bold" />
             </button>
           </header>
-          <div className="suggestions-view">
-            <label className="suggestions-field">
-              <span>Título</span>
-              <input
-                autoFocus
-                className="input"
-                maxLength={120}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="Título de la sugerencia"
-                value={title}
-              />
-            </label>
-            <label className="suggestions-field">
-              <span>Texto</span>
-              <textarea
-                className="textarea"
-                maxLength={2000}
-                onChange={(event) => setText(event.target.value)}
-                placeholder="Detalle de la sugerencia"
-                rows={6}
-                value={text}
-              />
-            </label>
+          <div className="suggestion-composer">
+            <input
+              autoFocus
+              className="suggestion-title"
+              maxLength={titleMax}
+              onChange={(event) => setTitle(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  bodyRef.current?.focus();
+                }
+              }}
+              placeholder="¿Qué querés proponer?"
+              value={title}
+            />
+            <textarea
+              className="suggestion-body"
+              maxLength={textMax}
+              onChange={(event) => setText(event.target.value)}
+              placeholder="Contá el detalle: qué cambiarías y por qué."
+              ref={bodyRef}
+              rows={4}
+              value={text}
+            />
+            <div className="suggestion-meta">
+              <span>
+                Llega por mensaje privado a los <strong>admins</strong>.
+              </span>
+              <span>
+                {text.length} / {textMax}
+              </span>
+            </div>
           </div>
           <div className="admin-save">
             <button className="ghost-button small" onClick={onClose} type="button">
@@ -1017,7 +1047,7 @@ function SuggestionModal({
             </button>
             <button
               className="primary-button"
-              disabled={sending || !title.trim() || !text.trim()}
+              disabled={sending || !canSend}
               onClick={() => void send()}
               type="button"
             >
@@ -1567,7 +1597,6 @@ function tierTextColor(hex: string, theme: "dark" | "light"): string {
     )
     .join("")}`;
 }
-
 
 // Chip del tag: si no hay etiqueta no renderiza nada (uso seguro en cards).
 function ComunicadoTag({ color, label }: { color?: string; label?: string }) {
