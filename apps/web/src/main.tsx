@@ -1020,22 +1020,19 @@ function SuggestionModal({
                   bodyRef.current?.focus();
                 }
               }}
-              placeholder="¿Qué querés proponer?"
+              placeholder="¿Qué te gustaría proponer?"
               value={title}
             />
             <textarea
               className="suggestion-body"
               maxLength={textMax}
               onChange={(event) => setText(event.target.value)}
-              placeholder="Contá el detalle: qué cambiarías y por qué."
+              placeholder="Escribinos tu sugerencia acá"
               ref={bodyRef}
               rows={4}
               value={text}
             />
             <div className="suggestion-meta">
-              <span>
-                Llega por mensaje privado a los <strong>admins</strong>.
-              </span>
               <span>
                 {text.length} / {textMax}
               </span>

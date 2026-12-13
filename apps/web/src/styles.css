@@ -9336,15 +9336,10 @@ select.list-order {
 .suggestion-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   color: var(--muted);
   font-size: 0.78rem;
-}
-
-.suggestion-meta strong {
-  color: var(--text);
-  font-weight: 600;
 }
 
 /* Acción dentro de la burbuja: el mismo lenguaje que la burbuja (sin caja
