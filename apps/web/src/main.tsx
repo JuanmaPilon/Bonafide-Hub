@@ -821,7 +821,7 @@ const KARPINDOMO_LINES: string[] = [
   "Señor, ese imbécil volvió a pedir el cargo de administrador",
   "Señor, alguien dijo que esto es una mierda y sigue acá",
   "Señor, este hijo de su madre dejó el micrófono abierto otra vez",
-  "Señor, me llamó «huevón» el mismo que no sabe escribir su nombre",
+  "Señor, a quien me llamó «huevón» le reservé la silla más incómoda del salón",
   "Señor, la reunión fue un desastre y todos culpan al que faltó",
   "Señor, un idiota borró el canal y le echó la culpa al gato",
   "Señor, hay un pelotudo preguntando si esto es gratis",
@@ -863,11 +863,17 @@ const KARPINDOMO_LINES: string[] = [
   "Señor, hay quien insulta en privado y sonríe en público",
   "Señor, ese hijo de su madre se llevó la última silla",
   "Señor, un idiota tiró una idea buena a la basura sin leerla",
-  "Señor, alguien exige respeto a los gritos",
+  "Señor, hay quien exige respeto a los gritos y después escupe en la alfombra",
   "Señor, el salón está lleno y nadie dice nada",
   "Señor, ese imbécil dejó al mayordomo esperando con la bandeja",
   "Señor, un idiota prometió lamerle el culo al que lo haga administrador",
   "Señor, un caballero sostiene que el problema es el mayordomo",
+  "Señor, alguien confundió al mayordomo con la mucama y va a aprender la diferencia",
+  "Señor, ese imbécil tiró la bandeja y le echó la culpa al piso",
+  "Señor, el de la esquina presume de algo que no hizo y nadie le cree",
+  "Señor, alguien pidió un favor y después se quejó del favor",
+  "Señor, ese idiota dejó la puerta abierta para que entre el invierno",
+  "Señor, hay quien habla de lealtad y desaparece cuando hay que ayudar",
 ];
 
 // Karpindomo se presenta así desde que el bot dejó el cargo largo: el chiste
