@@ -816,7 +816,8 @@ function KarutaAlbumCard({
 // demás, pero la crudeza va en su opinión, no en el color local. Nada de
 // regionalismos ni de comida típica (jato, pata, floro, chamba, ceviche):
 // convertían al personaje en un chiste de costumbres. Lo que sí entra es el
-// insulto directo y la queja seca.
+// insulto directo y la queja seca. Al final del array van las de doble sentido:
+// el chiste está en lo que no se dice, nunca en describir nada.
 const KARPINDOMO_LINES: string[] = [
   "Señor, ese imbécil volvió a pedir el cargo de administrador",
   "Señor, alguien dijo que esto es una mierda y sigue acá",
@@ -874,6 +875,13 @@ const KARPINDOMO_LINES: string[] = [
   "Señor, alguien pidió un favor y después se quejó del favor",
   "Señor, ese idiota dejó la puerta abierta para que entre el invierno",
   "Señor, hay quien habla de lealtad y desaparece cuando hay que ayudar",
+  "Señor, ese caballero habla mucho de su espada y nunca la desenvaina",
+  "Señor, alguien presume de durar toda la noche y a las once ya duerme",
+  "Señor, hay quien entra con muchas ganas y se retira en dos minutos",
+  "Señor, ese imbécil mide mal las distancias y siempre llega antes de tiempo",
+  "Señor, alguien se jacta de su resistencia y se sienta en la primera vuelta",
+  "Señor, hay quien presume de tamaño y falla en la puntería",
+  "Señor, ese caballero promete el cielo y no termina ni el primer plato",
 ];
 
 // Karpindomo se presenta así desde que el bot dejó el cargo largo: el chiste
