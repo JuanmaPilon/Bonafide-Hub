@@ -86,8 +86,8 @@ sumó en el mes) y los **juegos más jugados** con sus portadas.
 
 Hay tema claro y oscuro, y una burbuja de chat de **Karpindomo**, el mayordomo de
 la comunidad, que aparece con frases cada tanto: todas con el mismo molde
-("Señor, …"). El registro no se mezcla —él habla en "usted"— y la jerga peruana
-de la comunidad va en boca de los demás, citada. Desde la burbuja se
+("Señor, …") y en tono de mayordomo con mala leche —habla en "usted", se queja de
+los demás y no usa color local—. Desde la burbuja se
 manda una **sugerencia para los admins**: se escribe el título y el detalle en un
 composer (el cuerpo crece mientras escribís, con contador), y llega por mensaje
 privado a los rangos que el staff haya elegido. Antes era un módulo del menú; se
