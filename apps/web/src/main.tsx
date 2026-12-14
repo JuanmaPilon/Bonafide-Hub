@@ -816,8 +816,9 @@ function KarutaAlbumCard({
 // demás, pero la crudeza va en su opinión, no en el color local. Nada de
 // regionalismos ni de comida típica (jato, pata, floro, chamba, ceviche):
 // convertían al personaje en un chiste de costumbres. Lo que sí entra es el
-// insulto directo y la queja seca. Al final del array van las de doble sentido:
-// el chiste está en lo que no se dice, nunca en describir nada.
+// insulto directo y la queja seca. Al final del array van las de doble sentido y
+// las de la pestaña abierta: el chiste está en lo que no se dice, nunca en
+// describir ni en nombrar nada.
 const KARPINDOMO_LINES: string[] = [
   "Señor, ese imbécil volvió a pedir el cargo de administrador",
   "Señor, alguien dijo que esto es una mierda y sigue acá",
@@ -875,6 +876,18 @@ const KARPINDOMO_LINES: string[] = [
   "Señor, alguien pidió un favor y después se quejó del favor",
   "Señor, ese idiota dejó la puerta abierta para que entre el invierno",
   "Señor, hay quien habla de lealtad y desaparece cuando hay que ayudar",
+  "Señor, alguien se anotó a la raid y desapareció sin avisar",
+  "Señor, ese imbécil murió en el trash y culpó al que curaba",
+  "Señor, hay quien pide el botín y nunca ayudó a matar nada",
+  "Señor, alguien llegó al encuentro sin comer y sin leer nada",
+  "Señor, ese idiota se ofreció a liderar y perdió dos intentos seguidos",
+  "Señor, hay quien explica la estrategia después del wipe",
+  "Señor, alguien se cambió de personaje en pleno intento",
+  "Señor, ese imbécil dice que el encuentro estaba roto",
+  "Señor, hay quien se anota de tanque y muere primero",
+  "Señor, alguien mira el medidor de daño desde hace una hora",
+  "Señor, el que faltó avisó a las once y la raid era a las nueve",
+  "Señor, hay quien pide otra oportunidad por tercera vez",
   "Señor, ese caballero habla mucho de su espada y nunca la desenvaina",
   "Señor, alguien presume de durar toda la noche y a las once ya duerme",
   "Señor, hay quien entra con muchas ganas y se retira en dos minutos",
@@ -882,6 +895,10 @@ const KARPINDOMO_LINES: string[] = [
   "Señor, alguien se jacta de su resistencia y se sienta en la primera vuelta",
   "Señor, hay quien presume de tamaño y falla en la puntería",
   "Señor, ese caballero promete el cielo y no termina ni el primer plato",
+  "Señor, alguien dejó una pestaña abierta y no era precisamente del trabajo",
+  "Señor, hay quien comparte pantalla y olvida cerrar lo que no debía",
+  "Señor, ese caballero entró a la sala con el micrófono abierto y la tele de fondo",
+  "Señor, alguien dijo que venía a ver el partido y el partido no era de fútbol",
 ];
 
 // Karpindomo se presenta así desde que el bot dejó el cargo largo: el chiste
