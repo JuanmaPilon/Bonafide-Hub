@@ -106,9 +106,18 @@ El bot expulsa y **anuncia sólo si la expulsión pasó**. Antes publicaba el
 mensaje igual cuando el miembro ya no estaba o estaba protegido, así que una
 persona expulsada dejaba un mensaje por hora en el canal. El anuncio tampoco lo
 manda el barrido: la expulsión **es un kick**, así que la anuncia el log de
-salida con el molde de cualquier kick (`🥾 X fue expulsado por Karpindomo: la XP
-llegó a 0`), y el motivo que se le pasa a `kick()` es justamente el que se lee
-después. Mandar los dos dejaba dos mensajes por la misma persona. Nunca expulsa al
+salida, con un molde fijo de dos líneas en vez del repertorio de kicks (que
+sortea entre 30 formas):
+
+```text
+🥾 JoTa (jotaap5235) fue expulsado por @Karpindomo.
+Razón: la XP llegó a 0.
+```
+
+El motivo que se le pasa a `kick()` es justamente el que se lee después, y el log
+de salida reconoce el caso por ese mismo texto (`EXPEL_REASON`), así no depende de
+que el audit log de Discord haya alcanzado a mostrarlo. Mandar los dos mensajes
+—el del barrido y el del kick— dejaba dos por la misma persona. Nunca expulsa al
 owner, a un bot ni a alguien con permisos de staff (`Administrator`, `BanMembers`,
 `KickMembers`, `ManageGuild`, `ManageRoles`): alguien con permisos puede no haber
 escrito nunca y el sistema no tiene por qué decidirlo. Un miembro sin marcas de

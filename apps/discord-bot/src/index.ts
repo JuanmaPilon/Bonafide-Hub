@@ -184,6 +184,9 @@ type MemberLeaveDetails = {
   kind: "leave" | "kick" | "ban";
   moderatorId?: string;
   reason?: string;
+  // La expulsión que hace el bot por decaimiento: la anuncia un molde fijo de
+  // dos líneas y no el repertorio de kicks, que sortea entre 30 formas.
+  decay?: boolean;
 };
 
 // El bot expulsa por su cuenta cuando alguien llega a 0 XP. Esa salida se anuncia
@@ -366,6 +369,11 @@ const BAN_TEMPLATES = [
   "🚫 **A {name} se lo llevó el viento: {reason}. Por {moderator}.**",
 ] as const;
 
+// La expulsión por XP en 0. Formato fijo, no el repertorio: el hecho en una línea
+// y el motivo en la suya, que es como se lee de un vistazo en el canal.
+const DECAY_KICK_TEMPLATE =
+  "🥾 **{name} fue expulsado por {moderator}.**\nRazón: la XP llegó a 0.";
+
 function formatLeaveMessage(
   memberName: string,
   memberId: string,
@@ -382,8 +390,9 @@ function formatLeaveMessage(
       )
       .replaceAll("{reason}", details.reason?.trim() || "sin razón informada");
 
-  const body =
-    details.kind === "leave"
+  const body = details.decay
+    ? fill(DECAY_KICK_TEMPLATE, true)
+    : details.kind === "leave"
       ? fill(pickRandom(FAREWELL_TEMPLATES), false)
       : fill(
           pickRandom(details.kind === "kick" ? KICK_TEMPLATES : BAN_TEMPLATES),
@@ -458,6 +467,7 @@ async function resolveMemberLeaveDetails(
       kind: "kick",
       moderatorId: kickEntry.executor?.id,
       reason: kickEntry.reason ?? undefined,
+      decay: kickEntry.reason === EXPEL_REASON,
     };
   }
 
@@ -469,6 +479,7 @@ async function resolveMemberLeaveDetails(
       kind: "kick",
       moderatorId: client.user?.id,
       reason: EXPEL_REASON,
+      decay: true,
     };
   }
 
@@ -1668,9 +1679,9 @@ async function processDecayNotices(): Promise<void> {
             // mensaje de "expulsado" en cada barrido.
             //
             // Y el mensaje del canal NO lo manda este barrido: lo arma el log de
-            // salida con el molde de cualquier kick ("🥾 X fue expulsado por
-            // Karpindomo: la XP llegó a 0"). Mandar los dos dejaba dos mensajes
-            // por la misma persona: el del barrido y el del kick.
+            // salida, que reconoce el kick y usa el molde fijo de la expulsión
+            // ("🥾 X fue expulsado por Karpindomo." / "Razón: la XP llegó a 0.").
+            // Mandar los dos dejaba dos mensajes por la misma persona.
             //
             // La marca se pone ANTES del kick: el evento de salida puede llegar
             // antes de que Discord confirme la expulsión, y el handler necesita
