@@ -84,7 +84,7 @@ Los cuatro tipos (`kind`) y a dónde van:
 | `inactive` | empezó a decaer (cruzó la gracia) | **MD al miembro** |
 | `expel-warn` | le quedan ≤ `DECAY_EXPEL_WARNING_DAYS` (3) días de XP | **MD al miembro** |
 | `demote` | perdió el rango | canal de Karpindomo |
-| `expel` | llegó a 0 XP | canal de Karpindomo |
+| `expel` | llegó a 0 XP | **ninguno: el kick lo anuncia el log de salida** |
 
 Los dos avisos al miembro salen **una vez por episodio de inactividad**, medido
 contra su última actividad: si vuelve a participar y vuelve a caer, vuelven a
@@ -104,7 +104,11 @@ participar y volvió a llegar a 0, el aviso es nuevo.
 
 El bot expulsa y **anuncia sólo si la expulsión pasó**. Antes publicaba el
 mensaje igual cuando el miembro ya no estaba o estaba protegido, así que una
-persona expulsada dejaba un mensaje por hora en el canal. Nunca expulsa al
+persona expulsada dejaba un mensaje por hora en el canal. El anuncio tampoco lo
+manda el barrido: la expulsión **es un kick**, así que la anuncia el log de
+salida con el molde de cualquier kick (`🥾 X fue expulsado por Karpindomo: la XP
+llegó a 0`), y el motivo que se le pasa a `kick()` es justamente el que se lee
+después. Mandar los dos dejaba dos mensajes por la misma persona. Nunca expulsa al
 owner, a un bot ni a alguien con permisos de staff (`Administrator`, `BanMembers`,
 `KickMembers`, `ManageGuild`, `ManageRoles`): alguien con permisos puede no haber
 escrito nunca y el sistema no tiene por qué decidirlo. Un miembro sin marcas de

@@ -186,6 +186,24 @@ type MemberLeaveDetails = {
   reason?: string;
 };
 
+// El bot expulsa por su cuenta cuando alguien llega a 0 XP. Esa salida se anuncia
+// con el molde de cualquier kick (el mismo de los que hace el staff), así que acá
+// sólo queda la marca para que el log de salida sepa que fue una expulsión: si
+// el audit log de Discord todavía no muestra la entrada, sin esto se leería como
+// "se fue solo". Se descarta sola a los 30 s.
+const EXPEL_REASON = "la XP llegó a 0";
+const decayKicks = new Map<string, number>();
+
+function markDecayKick(userId: string): void {
+  const now = Date.now();
+  decayKicks.set(userId, now);
+  for (const [id, at] of decayKicks) {
+    if (now - at > 30_000) {
+      decayKicks.delete(id);
+    }
+  }
+}
+
 // Identidad para el log de miembros: el nick del servidor y, entre paréntesis,
 // el usuario de Discord ("Azzaio (Juanma)"). Sin nick (lo normal: mucha gente no
 // se lo pone) el nombre sale de la cuenta, y si el evento llegó sin datos
@@ -440,6 +458,17 @@ async function resolveMemberLeaveDetails(
       kind: "kick",
       moderatorId: kickEntry.executor?.id,
       reason: kickEntry.reason ?? undefined,
+    };
+  }
+
+  // El bot ya sabe que la expulsó él: si el audit log no la devolvió, se anuncia
+  // igual como kick, con el motivo y el moderador que corresponde.
+  if (decayKicks.has(typedMember.id)) {
+    decayKicks.delete(typedMember.id);
+    return {
+      kind: "kick",
+      moderatorId: client.user?.id,
+      reason: EXPEL_REASON,
     };
   }
 
@@ -840,17 +869,6 @@ function buildLevelDownMessage(
     .replace("{memberId}", memberId)
     .replace("{fromRank}", fromRank)
     .replace("{toRank}", toRank);
-}
-
-const LEVEL_EXPEL_TEMPLATES = [
-  "🚪 **Karpindomo cerró la puerta.**\n<@{memberId}> se quedó sin XP y tuvo que irse.\nEl mayordomo deja la luz del porche encendida.",
-  "🧳 **Maleta preparada.**\n<@{memberId}> llegó a cero y el decaimiento lo despidió.\nKarpindomo no cobra propina por la salida.",
-  "🍂 **Se terminó el té.**\n<@{memberId}> se quedó sin XP y salió del servidor.\nLa taza queda lavada y guardada.",
-  "📜 **Acta de salida.**\n<@{memberId}> fue retirado por inactividad: llegó a 0 XP.\nFirmado por Karpindomo, sin tachaduras.",
-] as const;
-
-function buildExpelMessage(memberId: string): string {
-  return pickRandom(LEVEL_EXPEL_TEMPLATES).replace("{memberId}", memberId);
 }
 
 // Mensajes directos del decaimiento. Van al miembro, no al canal: es lo único
@@ -1648,10 +1666,20 @@ async function processDecayNotices(): Promise<void> {
             // El anuncio sale sólo si la expulsión pasó. Antes se publicaba
             // igual, así que alguien que ya no estaba en el servidor dejaba un
             // mensaje de "expulsado" en cada barrido.
+            //
+            // Y el mensaje del canal NO lo manda este barrido: lo arma el log de
+            // salida con el molde de cualquier kick ("🥾 X fue expulsado por
+            // Karpindomo: la XP llegó a 0"). Mandar los dos dejaba dos mensajes
+            // por la misma persona: el del barrido y el del kick.
+            //
+            // La marca se pone ANTES del kick: el evento de salida puede llegar
+            // antes de que Discord confirme la expulsión, y el handler necesita
+            // encontrarla. Si el kick no se hace, se saca.
+            markDecayKick(notice.userId);
             const expelled =
               member && !isProtected && canKick
                 ? await member
-                    .kick("XP en 0 por inactividad")
+                    .kick(EXPEL_REASON)
                     .then(() => true)
                     .catch((error) => {
                       console.warn(
@@ -1664,19 +1692,17 @@ async function processDecayNotices(): Promise<void> {
               console.log(
                 `[discord-bot] ${notice.userId} expulsado de ${guild.id} por quedarse sin XP.`,
               );
-              if (sendable) {
-                await sendable
-                  .send(buildExpelMessage(notice.userId))
-                  .catch(() => null);
+            } else {
+              decayKicks.delete(notice.userId);
+              if (isProtected) {
+                console.log(
+                  `[discord-bot] ${notice.userId} no se expulsa (staff, owner, bot o ya no está).`,
+                );
+              } else if (!canKick) {
+                console.warn(
+                  `[discord-bot] Sin permiso para expulsar en ${guild.id}; ${notice.userId} queda en 0 XP.`,
+                );
               }
-            } else if (isProtected) {
-              console.log(
-                `[discord-bot] ${notice.userId} no se expulsa (staff, owner, bot o ya no está).`,
-              );
-            } else if (!canKick) {
-              console.warn(
-                `[discord-bot] Sin permiso para expulsar en ${guild.id}; ${notice.userId} queda en 0 XP.`,
-              );
             }
           } else {
             if (sendable && notice.fromRankLevel !== null) {
