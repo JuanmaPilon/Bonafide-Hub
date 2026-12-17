@@ -1673,7 +1673,11 @@ async function processDecayNotices(): Promise<void> {
               !member ||
               member.user.bot ||
               guild.ownerId === notice.userId ||
-              member.permissions.has(staffFlags);
+              member.permissions.has(staffFlags) ||
+              // Un booster tampoco se expulsa: sostiene el servidor con la
+              // suscripción. El API ya lo saltea en el barrido; esto es por si
+              // queda un aviso viejo en la cola.
+              Boolean(member.premiumSince);
             // El anuncio sale sólo si la expulsión pasó. Antes se publicaba
             // igual, así que alguien que ya no estaba en el servidor dejaba un
             // mensaje de "expulsado" en cada barrido.
@@ -1707,7 +1711,7 @@ async function processDecayNotices(): Promise<void> {
               decayKicks.delete(notice.userId);
               if (isProtected) {
                 console.log(
-                  `[discord-bot] ${notice.userId} no se expulsa (staff, owner, bot o ya no está).`,
+                  `[discord-bot] ${notice.userId} no se expulsa (staff, booster, owner, bot o ya no está).`,
                 );
               } else if (!canKick) {
                 console.warn(

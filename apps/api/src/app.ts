@@ -1261,9 +1261,11 @@ async function enrichLeaderboardWithMembers(
     return {
       ...entry,
       avatarUrl: info?.avatarUrl ?? entry.lastKnownAvatarUrl ?? null,
-      // `null` = sin advertencia (nunca participó o el decaimiento está apagado).
+      // `null` = sin advertencia (nunca participó, el decaimiento está apagado o
+      // es booster: los boosters no decaen, así que no llevan la marca roja de
+      // inactivo en el ranking).
       decay:
-        xpConfig && mark
+        xpConfig && mark && !info?.isBooster
           ? decayStatus({
               enabled: xpConfig.decayEnabled,
               graceDays: xpConfig.decayGraceDays,
@@ -1375,7 +1377,28 @@ async function runXpDecaySweep(): Promise<void> {
   xpDecayRunning = true;
   try {
     for (const guildId of await listXpGuildIds()) {
-      const summary = await applyXpDecay(guildId);
+      // Los boosters son inmunes al decaimiento: sostienen el servidor con la
+      // suscripción, así que no pierden XP aunque no escriban. La lista sale de
+      // la caché de miembros que ya usa el resto del hub (4 min), no es un
+      // request nuevo por barrido.
+      //
+      // Si no se pudo leer la lista no se descuenta nada esta hora: sin ella no
+      // se sabe quién es booster. No hay catch-up (cada perfil se mide contra su
+      // propio `lastDecayAt`), así que el barrido siguiente lo compensa solo.
+      const members = await fetchAllGuildMembers(guildId).catch(() => null);
+      if (!members || members.length === 0) {
+        console.warn(
+          `[api] decaimiento de XP omitido en ${guildId}: no se pudo leer la lista de miembros`,
+        );
+        continue;
+      }
+      const boosterIds = new Set<string>();
+      for (const member of members) {
+        if (member.premium_since && member.user?.id) {
+          boosterIds.add(member.user.id);
+        }
+      }
+      const summary = await applyXpDecay(guildId, new Date(), boosterIds);
       if (summary.decayed === 0 && summary.notices === 0) {
         continue;
       }

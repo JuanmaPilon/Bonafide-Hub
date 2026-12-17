@@ -600,12 +600,17 @@ function rankMilestones(xpConfig: {
  * desde el final de la gracia la primera vez), así que correrlo dos veces el
  * mismo día no descuenta dos veces y un barrido que no corrió no acumula deuda.
  *
+ * Los `immuneUserIds` son los que no decaen: hoy, los boosters de Nitro. Sostienen
+ * el servidor con la suscripción, así que se los considera activos aunque no
+ * escriban (ni se les manda el MD de inactividad ni se los expulsa).
+ *
  * La XP NUNCA baja del piso del nivel 0 y el ranking mensual no se toca: es un
  * corte de "quién hizo algo este mes", no un acumulado.
  */
 export async function applyXpDecay(
   guildId: string,
   now = new Date(),
+  immuneUserIds: ReadonlySet<string> = new Set(),
 ): Promise<DecaySummary> {
   const xpConfig = await getXpConfig(guildId);
   const summary: DecaySummary = { decayed: 0, levelDown: 0, notices: 0 };
@@ -629,7 +634,24 @@ export async function applyXpDecay(
     where: { guildId },
   });
 
+  // La inmunidad es tiempo activo a los ojos del decaimiento: se corre la marca
+  // de los inmunes para que el tramo que pasaron siéndolo no se les cobre
+  // después. Si no, el día que un booster deja de serlo el barrido mediría todo
+  // ese tiempo de una y le descontaría de golpe (hasta la expulsión). Lo que NO
+  // se toca es `lastMessageAt` / `lastVoiceAt`: esos miden participación real,
+  // no inmunidad, y definen la velocidad con la que decaen si algún día vuelven
+  // a estar inactivos.
+  if (immuneUserIds.size > 0) {
+    await prisma.xpProfile.updateMany({
+      data: { lastDecayAt: now },
+      where: { guildId, userId: { in: [...immuneUserIds] } },
+    });
+  }
+
   for (const profile of profiles) {
+    if (immuneUserIds.has(profile.userId)) {
+      continue;
+    }
     const decay = computeDecay({
       enabled: true,
       graceDays: xpConfig.decayGraceDays,

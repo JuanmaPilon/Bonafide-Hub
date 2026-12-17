@@ -29,6 +29,18 @@ de un nivel 10) y no toca al grande (0,09 % del acumulado de un 100). Perder una
 fracción del nivel actual se siente igual en todos: con `1 / tasa` semanas se baja
 exactamente un nivel, sea el 8 o el 70.
 
+**Los boosters son inmunes.** Un booster de Nitro sostiene el servidor con la
+suscripción, así que se lo considera activo aunque no escriba: no pierde XP, no
+recibe el MD de inactividad, no lleva la marca roja en el ranking y nunca se lo
+expulsa por 0 XP. El barrido lee quién es booster de la lista de miembros que ya
+trae el hub (caché de 4 min, `premium_since`) y les pasa el set a `applyXpDecay`;
+si no pudo leer la lista, no descuenta nada esa hora (no hay catch-up, el barrido
+siguiente lo recalcula). A los inmunes se les **corre `lastDecayAt`** en cada
+barrido: la inmunidad cuenta como tiempo activo, así el día que alguien deja de
+boostear el decaimiento arranca desde ese momento y no le cobra los meses que fue
+booster de golpe. `lastMessageAt`/`lastVoiceAt` no se tocan: miden participación
+real.
+
 El patrón de actividad decide la velocidad, mirando los últimos **30 días**
 (`DECAY_PATTERN_WINDOW_DAYS`, más largo que la gracia a propósito: la gracia dice
 *cuándo* empieza a decaer, la ventana dice *cómo* es la persona). La voz protege
@@ -118,8 +130,10 @@ El motivo que se le pasa a `kick()` es justamente el que se lee después, y el l
 de salida reconoce el caso por ese mismo texto (`EXPEL_REASON`), así no depende de
 que el audit log de Discord haya alcanzado a mostrarlo. Mandar los dos mensajes
 —el del barrido y el del kick— dejaba dos por la misma persona. Nunca expulsa al
-owner, a un bot ni a alguien con permisos de staff (`Administrator`, `BanMembers`,
-`KickMembers`, `ManageGuild`, `ManageRoles`): alguien con permisos puede no haber
-escrito nunca y el sistema no tiene por qué decidirlo. Un miembro sin marcas de
-actividad (nunca participó) tampoco entra: `computeDecay` devuelve `null` para
-quien no tiene `lastMessageAt` ni `lastVoiceAt`.
+owner, a un bot, a un **booster** (el barrido ya lo saltea; el bot además lo
+chequea por si queda un aviso viejo en la cola) ni a alguien con permisos de staff
+(`Administrator`, `BanMembers`, `KickMembers`, `ManageGuild`, `ManageRoles`):
+alguien con permisos puede no haber escrito nunca y el sistema no tiene por qué
+decidirlo. Un miembro sin marcas de actividad (nunca participó) tampoco entra:
+`computeDecay` devuelve `null` para quien no tiene `lastMessageAt` ni
+`lastVoiceAt`.

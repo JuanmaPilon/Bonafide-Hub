@@ -136,7 +136,8 @@ detalles, está en [development/discord-bot.md](development/discord-bot.md).
 - Se gana XP por escribir (con anti-spam) y por tiempo en voz.
 - Los roles y los prefijos de nombre por nivel se sincronizan solos.
 - El decaimiento por inactividad descuenta XP, avisa por MD y, si la cuenta llega
-  a 0, expulsa al miembro sumamente inactivo.
+  a 0, expulsa al miembro sumamente inactivo. Los **boosters** de Nitro son
+  inmunes: cuentan como activos aunque no escriban.
 - Las salas de voz temporales se crean al entrar y se borran al quedar vacías.
 - El loro publica sus frases a intervalos aleatorios.
 - Cada aviso de Karpindomo (bienvenida, salida, expulsión, subida de nivel, timer,
