@@ -51,10 +51,17 @@ de la web incluye `allowedHosts` para `bonafide-cum.com` y sus subdominios.
 ### Web
 
 1. `VITE_API_BASE_URL` (`/api`)
-2. `VITE_API_TARGET` — URL real de la API para el proxy del preview
+2. `VITE_API_TARGET` — URL real de la API para el proxy de `/api`
 3. `VITE_SITE_URL` (opcional) — dominio público del hub, para la URL absoluta de
    `og:image` (la imagen que se ve al compartir el link). Si no está, el build usa
    `https://bonafide-cum.com`.
+
+El servicio corre `npm run start` (`apps/web/server.mjs`): sirve `dist` y reenvía
+`/api/*` a `VITE_API_TARGET`. Antes corría `vite preview`, que hace lo mismo pero
+levanta Vite entero: **~90 MB de RAM contra ~30 MB** de Node pelado, y además no
+comprime. El servidor propio manda gzip (el bundle de 760 KB baja a ~210 KB) y
+pone `Cache-Control: immutable` a `assets/` y `no-cache` a `index.html`, así un
+deploy nuevo se ve sin CTRL+F5.
 
 ## 3. Comandos recomendados de deploy
 
@@ -575,8 +582,10 @@ Lo que sí pesa, de mayor a menor:
 2. **El audio del bot.** `@discordjs/voice` manda Opus al canal de voz: a
    ~128 kbps son ~57 MB por hora de música, y es un piso constante mientras haya
    algo sonando. Es lo primero a mirar si la curva del bot tiene una meseta alta.
-3. **Los assets de la web** (bundle de ~870 kB crudos): los sirve el servicio
-   `Web`, y `vite preview` no comprime.
+3. **Los assets de la web** (bundle de ~760 kB crudos): los sirve el servicio
+   `Web`. Con el servidor propio (`apps/web/server.mjs`) van con **gzip**
+   (~210 kB) y los `assets/` con caché inmutable, así que un deploy nuevo no los
+   vuelve a bajar para quien ya tenía la pestaña abierta.
 4. **Los mensajes y embeds que manda el API a Discord** al publicar avisos y
    comunicados: chicos, pero constantes.
 
