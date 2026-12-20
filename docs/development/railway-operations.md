@@ -58,10 +58,10 @@ de la web incluye `allowedHosts` para `bonafide-cum.com` y sus subdominios.
 
 El servicio corre `npm run start` (`apps/web/server.mjs`): sirve `dist` y reenvía
 `/api/*` a `VITE_API_TARGET`. Antes corría `vite preview`, que hace lo mismo pero
-levanta Vite entero: **~90 MB de RAM contra ~30 MB** de Node pelado, y además no
-comprime. El servidor propio manda gzip (el bundle de 760 KB baja a ~210 KB) y
-pone `Cache-Control: immutable` a `assets/` y `no-cache` a `index.html`, así un
-deploy nuevo se ve sin CTRL+F5.
+levanta Vite entero: **~90 MB de RAM contra ~25 MB** de Node pelado (medido), y
+además no comprimía. El servidor propio manda gzip (el bundle de 760 KB baja a
+~210 KB) y pone `Cache-Control: immutable` a `assets/` y `no-cache` a
+`index.html`, así un deploy nuevo se ve sin CTRL+F5.
 
 ## 3. Comandos recomendados de deploy
 
