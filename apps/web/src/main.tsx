@@ -15197,13 +15197,31 @@ function App() {
                               de {dailyMessages.length} activas
                             </small>
                           </span>
-                          <ListFilterBar
-                            onOrderChange={setDailyOrder}
-                            onSearchChange={setDailySearch}
-                            order={dailyOrder}
-                            placeholder="Buscar frase…"
-                            search={dailySearch}
-                          />
+                          {/* La barra del módulo, como la del catálogo de
+                              etiquetas: la acción a la izquierda y el buscador
+                              ocupando el resto. El alta arriba, no después de
+                              treinta frases. */}
+                          <div className="module-toolbar">
+                            <button
+                              className="primary-button module-toolbar-button"
+                              onClick={() => setDailyEditorId("new")}
+                              type="button"
+                            >
+                              <Plus
+                                aria-hidden="true"
+                                size={16}
+                                weight="bold"
+                              />
+                              Agregar frase
+                            </button>
+                            <ListFilterBar
+                              onOrderChange={setDailyOrder}
+                              onSearchChange={setDailySearch}
+                              order={dailyOrder}
+                              placeholder="Buscar frase…"
+                              search={dailySearch}
+                            />
+                          </div>
 
                           {dailyMessages.length === 0 ? (
                             <p className="admin-empty">
@@ -15293,15 +15311,6 @@ function App() {
                               ))}
                             </div>
                           )}
-
-                          <button
-                            className="ghost-button small admin-add"
-                            onClick={() => setDailyEditorId("new")}
-                            type="button"
-                          >
-                            <Plus weight="bold" aria-hidden="true" />
-                            Agregar frase
-                          </button>
                         </section>
 
                         {isDirty("daily") ? (
