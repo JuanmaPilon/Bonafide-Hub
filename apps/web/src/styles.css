@@ -1797,6 +1797,10 @@ td .leaderboard-danger svg {
 .admin-row-title {
   overflow: hidden;
   font-weight: 600;
+  /* Dos píxeles de aire a la derecha: la cursiva se inclina hacia afuera de su
+     ancho de avance y, con `overflow: hidden`, el último glifo quedaba cortado
+     por el filo (más con el ancho del ítem en fracciones de píxel). */
+  padding-right: 2px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
