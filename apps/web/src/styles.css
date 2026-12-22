@@ -10804,15 +10804,15 @@ select.list-order {
   color-scheme: light;
   /* Fondo hondo y frío: con un fondo casi blanco los paneles se fundían con la
      página y todo se leía "lavado". El blanco tiene que recortarse contra algo. */
-  --bg-1: #b9cde3;
-  --bg-2: #9db6d3;
+  --bg-1: #a6bfdc;
+  --bg-2: #87a5c8;
   /* El panel tampoco es blanco puro: si el panel y las tarjetas son los dos
      blancos, la jerarquía desaparece y no se distingue qué está encima de qué.
      El panel va apenas teñido y las tarjetas quedan en blanco. */
-  --panel: rgba(240, 246, 254, 0.97);
-  --panel-solid: #f4f9ff;
-  --modal-surface: #ffffff;
-  --panel-border: rgba(38, 62, 100, 0.4);
+  --panel: rgba(226, 238, 252, 0.97);
+  --panel-solid: #e8f1fc;
+  --modal-surface: #f8fbff;
+  --panel-border: rgba(30, 54, 92, 0.45);
   --text: #0c1626;
   --muted: #33425c;
   --accent: #1d4ec4;
@@ -10846,11 +10846,11 @@ select.list-order {
   /* Superficies claras reutilizables. La tarjeta interior va en azul grisáceo,
      no en blanco: sobre el panel casi blanco, una tarjeta blanca sólo deja ver
      su borde y el contenido queda flotando. */
-  --surface-card: #e3ecf9;
+  --surface-card: #d7e4f6;
   --surface-input: #ffffff;
   /* El mismo azul grisáceo del bloque de análisis, para que el degradado del
      scroll no se vea como una banda blanca. */
-  --rlb-list-fade: rgba(236, 242, 251, 0.95);
+  --rlb-list-fade: rgba(224, 236, 251, 0.95);
   --rlb-scroll-thumb: rgba(60, 85, 130, 0.35);
 }
 
@@ -10989,6 +10989,119 @@ select.list-order {
   color: #ffd1ff;
 }
 
+/* ── Tema claro: las piezas que tienen color propio ─────────────────────
+   El grupo de arriba las pintaba con --surface-card y les borraba el color:
+   el tinte del tema oscuro (8-14 % de alfa) sobre blanco no se ve, así que la
+   pieza quedaba blanca y sólo se distinguía por el borde. Acá recuperan su
+   color, con más saturación y el texto oscurecido. */
+
+/* Nitro: la tarjeta de boosts es morada en el tema oscuro. */
+:root[data-theme="light"] .stat-tile-boost {
+  background: linear-gradient(
+    145deg,
+    rgba(190, 60, 200, 0.22),
+    rgba(120, 86, 242, 0.16)
+  );
+  border-color: rgba(190, 60, 200, 0.55);
+}
+
+:root[data-theme="light"] .profile-badge.booster {
+  background: rgba(206, 112, 26, 0.16);
+  border-color: rgba(206, 112, 26, 0.45);
+  color: #8a4b00;
+}
+
+/* Plaques de kill/wipe del análisis de logs: verde y rojo legibles. */
+:root[data-theme="light"] .raid-log-fight.kill {
+  border-color: rgba(31, 122, 53, 0.42);
+  color: #1f7a35;
+}
+
+:root[data-theme="light"] .raid-log-fight.wipe {
+  border-color: rgba(161, 35, 28, 0.42);
+  color: #a1231c;
+}
+
+:root[data-theme="light"] .rlb-boss-result.kill {
+  color: #1f7a35;
+}
+
+:root[data-theme="light"] .rlb-boss-result.wipe {
+  color: #a1231c;
+}
+
+:root[data-theme="light"] .rlb-progress-chip.full {
+  border-color: rgba(31, 122, 53, 0.4);
+  background: rgba(31, 122, 53, 0.14);
+  color: #1f7a35;
+}
+
+:root[data-theme="light"] .rlb-progress-chip.full i {
+  color: rgba(31, 122, 53, 0.8);
+}
+
+/* Estados de evento: el color es el texto y el borde (currentColor). */
+:root[data-theme="light"] .event-card-status.cancelled {
+  background: rgba(154, 52, 18, 0.12);
+  color: #9a3412;
+}
+
+:root[data-theme="light"] .event-card-status.completed {
+  background: rgba(31, 122, 53, 0.12);
+  color: #1f7a35;
+}
+
+:root[data-theme="light"] .event-card-status.paused {
+  background: rgba(77, 95, 133, 0.14);
+  color: #4d5f85;
+}
+
+:root[data-theme="light"] .event-card-status.closed {
+  background: rgba(138, 75, 0, 0.12);
+  color: #8a4b00;
+}
+
+:root[data-theme="light"] .event-card-status.pending {
+  background: rgba(29, 78, 196, 0.12);
+  color: #1d4ec4;
+}
+
+:root[data-theme="light"] .event-deadline.closed {
+  color: #9a3412;
+}
+
+:root[data-theme="light"] .event-deadline.paused {
+  color: #4d5f85;
+}
+
+/* Chip de rareza "Todas" activo: el texto claro del tema oscuro desaparecía
+   sobre el fondo blanco. */
+:root[data-theme="light"] .karuta-rarity-chip--all.active {
+  border-color: rgba(29, 78, 196, 0.55);
+  background: rgba(29, 78, 196, 0.14);
+  color: #1b3f96;
+}
+
+/* Botones de color pleno: la regla clara de .ghost-button / .icon-button les
+   pisaba el fondo y dejaba el texto blanco sobre blanco. */
+:root[data-theme="light"] .ghost-button.danger {
+  border-color: #c2262c;
+  background: #c2262c;
+  color: #fff;
+}
+
+:root[data-theme="light"] .ghost-button.danger:hover:not(:disabled) {
+  border-color: #c2262c;
+  background: #c2262c;
+  color: #fff;
+}
+
+:root[data-theme="light"] .icon-button--primary {
+  border-color: rgba(29, 78, 196, 0.45);
+  background: rgba(29, 78, 196, 0.12);
+  color: #1d4ec4;
+}
+
 /* Sobre la portada el velo es oscuro en los dos temas, así que el título y el
    saludo siguen en claro aunque el tema sea claro: si se pintan con la paleta
    del tema claro (texto oscuro) desaparecen contra la foto.
@@ -11046,9 +11159,9 @@ select.list-order {
 
 /* En claro la tarjeta oscura deja el nombre ilegible. */
 :root[data-theme="light"] .game-cover {
-  background: rgba(255, 255, 255, 0.72);
-  border-color: rgba(54, 89, 185, 0.18);
-  box-shadow: 0 10px 24px rgba(54, 89, 185, 0.08);
+  background: linear-gradient(145deg, #fdfeff 0%, #e6eefb 100%);
+  border-color: rgba(54, 89, 185, 0.22);
+  box-shadow: 0 10px 24px rgba(54, 89, 185, 0.1);
 }
 
 /* El "más jugado" también en claro: mismo criterio (tinte y halo cálidos, más
@@ -11057,13 +11170,13 @@ select.list-order {
 :root[data-theme="light"] .game-cover--hot {
   background: linear-gradient(
     145deg,
-    rgba(255, 246, 236, 0.9),
-    rgba(255, 233, 213, 0.85)
+    rgba(255, 235, 212, 0.95),
+    rgba(255, 205, 165, 0.9)
   );
-  border-color: rgba(206, 112, 26, 0.45);
+  border-color: rgba(206, 112, 26, 0.6);
   box-shadow:
     0 10px 24px rgba(54, 89, 185, 0.08),
-    0 0 16px rgba(206, 112, 26, 0.18);
+    0 0 16px rgba(206, 112, 26, 0.24);
 }
 
 :root[data-theme="light"] .game-cover--hot .game-cover-art {
