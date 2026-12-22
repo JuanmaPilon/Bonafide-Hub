@@ -35,6 +35,14 @@ export function brightenHex(hex: string, amount: number): string {
   return `rgb(${towardWhite(r)}, ${towardWhite(g)}, ${towardWhite(b)})`;
 }
 
+// El color oscurecido hacia negro. En el tema claro el neón va con este: los
+// pasteles del tema oscuro sobre blanco se leen como un marco lavado.
+export function darkenHex(hex: string, amount: number): string {
+  const [r, g, b] = rgbFromHex(hex);
+  const towardBlack = (channel: number) => Math.round(channel * (1 - amount));
+  return `rgb(${towardBlack(r)}, ${towardBlack(g)}, ${towardBlack(b)})`;
+}
+
 // Un rol puede venir sin color (0), con un color pleno o con DOS colores: los
 // degradados de Discord llegan en `colors` y el legacy `color` solo trae el
 // principal (y en algunos roles viene en 0).

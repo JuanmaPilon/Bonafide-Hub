@@ -70,6 +70,7 @@ import { FormSwitch } from "./FormSwitch";
 import { NumberInput } from "./NumberInput";
 import {
   brightenHex,
+  darkenHex,
   roleChipClass,
   roleChipStyle,
   roleColorHex,
@@ -8749,6 +8750,10 @@ function boosterColorVars(
   return {
     "--booster-a": color,
     "--booster-b": secondary,
+    // En claro el anillo usa estas: los tonos pastel del rol sobre blanco no
+    // se ven.
+    "--booster-deep-a": darkenHex(color, 0.28),
+    "--booster-deep-b": darkenHex(secondary, 0.28),
     "--booster-shine": brightenHex(color, 0.7),
     "--booster-glow": tintHex(color, 0.5),
     "--booster-glow-soft": tintHex(color, 0.22),
@@ -8843,6 +8848,9 @@ function HomeView({
   username: string | null;
 }) {
   const top5 = leaderboard.slice(0, 5);
+  // Sin raid leads no va la tarjeta: una caja entera para decir "no hay" ocupa
+  // lugar y desbalancea la fila de seguimiento.
+  const showLeads = leadsLoading || leads.length > 0;
 
   return (
     <div className="home-view">
@@ -8922,7 +8930,11 @@ function HomeView({
         )}
       </section>
 
-      <div className="home-secondary">
+      <div
+        className={`home-secondary${
+          showLeads ? "" : " home-secondary--three"
+        }`}
+      >
         <section className="panel content-panel home-panel">
           <div className="section-header">
             <div>
@@ -8960,30 +8972,32 @@ function HomeView({
           )}
         </section>
 
-        <section className="panel content-panel home-panel">
-          <div className="section-header">
-            <div>
-              <h2>Raid Leads</h2>
-              <p>Los que ayudan, planifican y llevan adelante el core de WoW.</p>
+        {showLeads ? (
+          <section className="panel content-panel home-panel">
+            <div className="section-header">
+              <div>
+                <h2>Raid Leads</h2>
+                <p>
+                  Los que ayudan, planifican y llevan adelante el core de WoW.
+                </p>
+              </div>
             </div>
-          </div>
-          {leadsLoading ? (
-            <LoadingState label="Cargando raid leads…" />
-          ) : leads.length === 0 ? (
-            <p className="admin-empty">Aún no hay raid leads.</p>
-          ) : (
-            <div className="home-member-list">
-              {leads.map((lead) => (
-                <HomeMemberRow
-                  accent={HOME_LEAD_ACCENT}
-                  key={lead.userId}
-                  member={lead}
-                  onOpenProfile={onOpenProfile}
-                />
-              ))}
-            </div>
-          )}
-        </section>
+            {leadsLoading ? (
+              <LoadingState label="Cargando raid leads…" />
+            ) : (
+              <div className="home-member-list">
+                {leads.map((lead) => (
+                  <HomeMemberRow
+                    accent={HOME_LEAD_ACCENT}
+                    key={lead.userId}
+                    member={lead}
+                    onOpenProfile={onOpenProfile}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        ) : null}
 
         <section className="panel content-panel home-panel">
           <div className="section-header">

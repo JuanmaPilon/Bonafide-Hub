@@ -1104,6 +1104,8 @@ td .leaderboard-danger svg {
 .booster-ring {
   --booster-a: #f47fff;
   --booster-b: #5865f2;
+  --booster-deep-a: #b429c2;
+  --booster-deep-b: #3d49c9;
   --booster-shine: #ffd9ff;
   --booster-glow: rgba(244, 127, 255, 0.5);
   --booster-glow-soft: rgba(244, 127, 255, 0.22);
@@ -1213,16 +1215,30 @@ td .leaderboard-danger svg {
 }
 
 /* Sobre blanco el halo del anillo se ve sucio (queda sólo la línea) y el
-   destello casi blanco abriría un hueco en el borde: sin halo y con el degradado
-   de dos colores. */
+   destello casi blanco abriría un hueco en el borde. Encima los pasteles del rol
+   sobre blanco se leen como un marco lavado: el borde va con los tonos oscuros
+   (`--booster-deep-*`) y un punto más grueso, que es lo que devuelve el neón. */
 :root[data-theme="light"] .booster-ring::after {
-  filter: none;
+  filter: drop-shadow(0 0 3px var(--booster-glow-soft));
   background: conic-gradient(
     from var(--booster-angle),
-    var(--booster-a),
-    var(--booster-b),
-    var(--booster-a)
+    var(--booster-deep-a),
+    var(--booster-deep-b),
+    var(--booster-deep-a)
   );
+}
+
+:root[data-theme="light"] .booster-ring--static::after {
+  background: linear-gradient(
+    100deg,
+    var(--booster-deep-a),
+    var(--booster-deep-b)
+  );
+}
+
+:root[data-theme="light"] .home-member-card.booster-ring,
+:root[data-theme="light"] .leaderboard-table tr.booster-ring {
+  --ring-width: 2px;
 }
 
 /* ── Módulo de XP (Admin) ──────────────────────────────────────────
@@ -5080,6 +5096,13 @@ td .leaderboard-danger svg {
   gap: 24px;
 }
 
+/* Sin la tarjeta de raid leads quedan tres: sin esto la cuarta columna queda
+   vacía y las tres se apilan a la izquierda. Va antes de los cortes de pantalla
+   para que ellos sigan mandando en pantallas angostas. */
+.home-secondary--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 @media (max-width: 1280px) {
   .home-secondary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6064,6 +6087,13 @@ td .leaderboard-danger svg {
   transition:
     filter 0.15s ease,
     transform 0.1s ease;
+}
+
+/* En claro el acento es azul oscuro: el texto oscuro del tema de noche quedaba
+   casi ilegible sobre el botón. */
+:root[data-theme="light"] .primary-button,
+:root[data-theme="light"] .xp-mode-toggle button.active {
+  color: #fff;
 }
 
 .primary-button:hover:not(:disabled) {
@@ -10995,6 +11025,14 @@ select.list-order {
     0 8px 26px rgba(var(--tier-owner-rgb), 0.16);
 }
 
+/* Salvo dentro de la pila de una sección: ahí la card no es una superficie (la
+   del panel es la única) y el degradado de arriba quedaba como un recuadro rosa
+   de esquinas rectas adentro de la caja redondeada. */
+:root[data-theme="light"] .admin-page-stack > .admin-card {
+  background: transparent;
+  box-shadow: none;
+}
+
 /* En claro la tarjeta oscura deja el nombre ilegible. */
 :root[data-theme="light"] .game-cover {
   background: rgba(255, 255, 255, 0.72);
@@ -11217,9 +11255,16 @@ select.list-order {
 /* Elementos "booster" (púrpura) -> tintes claros */
 :root[data-theme="light"] .booster-pill,
 :root[data-theme="light"] .boost-count-badge {
-  background: rgba(244, 127, 255, 0.14);
-  border-color: rgba(244, 127, 255, 0.5);
-  color: #9a3f9e;
+  background: rgba(190, 60, 200, 0.12);
+  border-color: rgba(190, 60, 200, 0.55);
+  color: #7a1f86;
+  text-shadow: none;
+}
+
+/* La joya del contador de boosts es un neón sobre el panel oscuro: en claro el
+   magenta pastel y su halo desaparecen en blanco. */
+:root[data-theme="light"] .boost-gem {
+  color: #b429c2;
   text-shadow: none;
 }
 
