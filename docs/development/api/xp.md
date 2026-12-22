@@ -14,7 +14,7 @@ Volver al [índice del API](../api.md).
    de nivel va primero y los de multiplicador después, en el orden del panel y
    pegados entre sí (`Juan ⭐🔥`).
 3. `GET /guilds/:guildId/xp/leaderboard` (hasta `LEADERBOARD_MAX_ROWS` = 70, lo que muestra el Dashboard)
-4. `GET /guilds/:guildId/xp/leaderboard/monthly` (top 5 del mes en curso, para Home; devuelve `month` en `YYYY-MM`)
+4. `GET /guilds/:guildId/xp/leaderboard/monthly` (top 5 del mes en curso, para Home; devuelve `month` en `YYYY-MM`. Ordena y devuelve la XP del mes **sin los multiplicadores de rol**: el que tiene ×3 no tiene que ganarle el puesto a quien participó más)
 5. `GET /guilds/:guildId/xp/export`
 6. `POST /guilds/:guildId/xp/import`
 7. `POST /guilds/:guildId/xp/reset-all`

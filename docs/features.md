@@ -25,7 +25,8 @@ Discord, los permisos por rol y el registro de todo lo que se cambió.
 La vidriera de la comunidad. Arriba y bien grande, los **boosters** de Nitro (los
 que bancan el server) en tarjetas; abajo, tres columnas: el **podio** con el top 5
 por nivel, los **raid leads** (los officers de raid del roster, ordenados por XP) y
-los **activos del mes** (quién más sumó en el mes en curso).
+los **activos del mes** (quién más sumó en el mes en curso, sin contar los
+multiplicadores de rol).
 
 ### Dashboard
 

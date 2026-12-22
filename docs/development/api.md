@@ -213,7 +213,7 @@ Tablas:
 18. `event_images` — biblioteca de imágenes del módulo (data URL)
 19. `roster_profiles` — ficha principal del roster (clase, spec, offs, tags)
 20. `roster_alt_profiles` — clases secundarias ("alter") de una persona: clave (guild, persona, clase). No cuentan para ningún total.
-21. `xp_monthly_profiles` — el corte del mes (guild, persona, `YYYY-MM`): XP, mensajes y minutos de voz de ese mes. Es lo que alimenta el ranking "Activos del mes" de Home; lo escribe `addXp` junto con el perfil histórico y nunca se borra (cada mes arranca con filas nuevas).
+21. `xp_monthly_profiles` — el corte del mes (guild, persona, `YYYY-MM`): XP, **XP sin multiplicadores** (`rawXp`, que es la que ordena el ranking), mensajes y minutos de voz de ese mes. Es lo que alimenta el ranking "Activos del mes" de Home; lo escribe `addXp` junto con el perfil histórico y nunca se borra (cada mes arranca con filas nuevas).
 
 Campos relevantes de `guild_configs`:
 

@@ -409,7 +409,7 @@ Cuatro reglas para agregar frases:
    espacio** se respeta: ese lo puso la persona, el bot siempre pega el adorno.
 10. Cap de nivel (`maxLevel`; 0 = sin límite).
 11. Config completa desde la web (Admin → Sistema de XP), incluidos colores por rango para el hub.
-12. Cada suma de XP (mensaje o voz) se acumula también en el corte del mes (`xp_monthly_profiles`, ver [api](./api.md)): es lo que muestra el ranking "Activos del mes" de Home.
+12. Cada suma de XP (mensaje o voz) se acumula también en el corte del mes (`xp_monthly_profiles`, ver [api](./api.md)): es lo que muestra el ranking "Activos del mes" de Home. Se manda dos veces —`amount` (con el multiplicador de los roles) y `rawAmount` (sin él)—: el ranking del mes ordena por `rawAmount`, así el rol ×3 no gana el puesto por existir.
 
 ## 5. Variables de entorno del bot
 

@@ -3646,11 +3646,13 @@ export async function buildApp() {
 
     const body = request.body as {
       amount?: number;
+      rawAmount?: number;
       source?: "message" | "voice";
       userId?: string;
     };
     const userId = body.userId?.trim();
     const amount = body.amount;
+    const rawAmount = body.rawAmount;
     const source = body.source === "voice" ? "voice" : "message";
 
     if (!userId) {
@@ -3664,9 +3666,20 @@ export async function buildApp() {
       });
     }
 
+    if (
+      rawAmount !== undefined &&
+      (!Number.isInteger(rawAmount) || (rawAmount as number) < 0)
+    ) {
+      return reply.code(400).send({
+        ok: false,
+        error: "rawAmount debe ser un entero no negativo",
+      });
+    }
+
     const result = await addXp({
       amount: amount as number,
       guildId: params.guildId,
+      rawAmount: rawAmount as number | undefined,
       source,
       userId,
     });
@@ -5125,12 +5138,12 @@ export async function buildApp() {
         })
       : 0;
     const monthRank =
-      monthlyProfile && monthlyProfile.xp > 0
+      monthlyProfile && monthlyProfile.rawXp > 0
         ? (await prisma.xpMonthlyProfile.count({
             where: {
               guildId: params.guildId,
               month,
-              xp: { gt: monthlyProfile.xp },
+              rawXp: { gt: monthlyProfile.rawXp },
             },
           })) + 1
         : null;
@@ -5159,7 +5172,7 @@ export async function buildApp() {
                 month,
                 rank: monthRank,
                 voiceMinutes: monthlyProfile.voiceMinutes,
-                xp: monthlyProfile.xp,
+                xp: monthlyProfile.rawXp,
               }
             : null,
           xp: xpProfile

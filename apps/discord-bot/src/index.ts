@@ -3532,18 +3532,18 @@ async function awardXpForVoiceMinutes(input: {
       xpConfig,
       member ? Array.from(member.roles.cache.keys()) : [],
     );
-    const amount = Math.max(
+    const baseAmount = Math.max(
       1,
       Math.round(
-        Math.max(0, Math.floor(xpConfig.voiceXpPerMinute)) *
-          minutes *
-          multiplier,
+        Math.max(0, Math.floor(xpConfig.voiceXpPerMinute)) * minutes,
       ),
     );
+    const amount = Math.max(1, Math.round(baseAmount * multiplier));
 
     const result = await addRemoteXp({
       amount,
       guildId: input.guildId,
+      rawAmount: baseAmount,
       source: "voice",
       userId: input.userId,
     });
@@ -4121,11 +4121,13 @@ async function awardXpForMessage(
     }
 
     const multiplier = computeXpMultiplier(xpConfig, memberRoles ?? []);
-    const amount = Math.max(1, Math.round(xpConfig.messageXp * multiplier));
+    const baseAmount = Math.max(1, Math.round(xpConfig.messageXp));
+    const amount = Math.max(1, Math.round(baseAmount * multiplier));
 
     const result = await addRemoteXp({
       amount,
       guildId: message.guildId,
+      rawAmount: baseAmount,
       source: "message",
       userId: message.author.id,
     });

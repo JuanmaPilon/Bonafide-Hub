@@ -70,10 +70,17 @@ export async function getXpProfile(
 export async function addXp(input: {
   amount: number;
   guildId: string;
+  // XP sin los multiplicadores de rol. Si no viene (consumidores viejos), se
+  // toma igual a `amount`: cuenta como si no hubiera habido multiplicador.
+  rawAmount?: number;
   source?: "message" | "voice";
   userId: string;
 }): Promise<AddXpResult> {
   const safeAmount = Math.max(0, Math.floor(input.amount));
+  const safeRawAmount = Math.max(
+    0,
+    Math.floor(input.rawAmount ?? input.amount),
+  );
   const source = input.source ?? "message";
 
   const existing = await getXpProfile(input.guildId, input.userId);
@@ -146,7 +153,9 @@ export async function addXp(input: {
   });
 
   // Corte del mes: el total histórico no sirve para premiar a quien se sumó
-  // ahora, así que la misma XP se acumula también en el mes en curso.
+  // ahora, así que la misma XP se acumula también en el mes en curso. El puesto
+  // del mes se mide por `rawXp` (sin multiplicadores), así que las dos cifras se
+  // guardan por separado.
   const month = xpMonthKey();
   await prisma.xpMonthlyProfile.upsert({
     where: {
@@ -158,6 +167,7 @@ export async function addXp(input: {
     },
     update: {
       messageCount: { increment: source === "message" ? 1 : 0 },
+      rawXp: { increment: safeRawAmount },
       voiceMinutes: { increment: source === "voice" ? 1 : 0 },
       xp: { increment: safeAmount },
     },
@@ -165,6 +175,7 @@ export async function addXp(input: {
       guildId: input.guildId,
       messageCount: source === "message" ? 1 : 0,
       month,
+      rawXp: safeRawAmount,
       userId: input.userId,
       voiceMinutes: source === "voice" ? 1 : 0,
       xp: safeAmount,
@@ -240,6 +251,10 @@ export async function getLeaderboard(
  * Ranking del mes en curso (o del mes que se pida): top de XP sumando chat y
  * voz. El nivel y la última identidad conocida salen de `XpProfile`, porque el
  * corte mensual solo guarda la actividad.
+ *
+ * Ordena y muestra `rawXp`: la XP del mes SIN los multiplicadores de rol. Con
+ * los multiplicadores adentro, el que tiene el rol x3 le gana el puesto a quien
+ * participó más, sólo por tener el rol.
  */
 export async function getMonthlyLeaderboard(
   guildId: string,
@@ -247,9 +262,9 @@ export async function getMonthlyLeaderboard(
 ): Promise<LeaderboardEntry[]> {
   const month = options.month ?? xpMonthKey();
   const records = await prisma.xpMonthlyProfile.findMany({
-    orderBy: [{ xp: "desc" }, { messageCount: "desc" }, { userId: "asc" }],
+    orderBy: [{ rawXp: "desc" }, { messageCount: "desc" }, { userId: "asc" }],
     take: Math.min(25, Math.max(1, options.limit ?? 5)),
-    where: { guildId, month, xp: { gt: 0 } },
+    where: { guildId, month, rawXp: { gt: 0 } },
   });
 
   if (records.length === 0) {
@@ -274,7 +289,7 @@ export async function getMonthlyLeaderboard(
       rank: index + 1,
       userId: record.userId,
       voiceMinutes: record.voiceMinutes,
-      xp: record.xp,
+      xp: record.rawXp,
     };
   });
 }

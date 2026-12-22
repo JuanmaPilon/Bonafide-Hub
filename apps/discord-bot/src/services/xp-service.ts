@@ -110,6 +110,9 @@ export async function fetchRemoteXpConfig(guildId: string): Promise<XpConfig> {
 export async function addRemoteXp(input: {
   amount: number;
   guildId: string;
+  // Misma XP sin los multiplicadores de rol: es lo que ordena el ranking del
+  // mes (el que tiene x3 no tiene que ganar el puesto por el rol).
+  rawAmount: number;
   source?: "message" | "voice";
   userId: string;
 }): Promise<AddXpResult> {
@@ -123,6 +126,7 @@ export async function addRemoteXp(input: {
     {
       body: JSON.stringify({
         amount: input.amount,
+        rawAmount: input.rawAmount,
         source: input.source ?? "message",
         userId: input.userId,
       }),

@@ -743,6 +743,11 @@ model XpMonthlyProfile {
   userId       String
   month        String
   xp           Int      @default(0)
+  /// XP del mes sin los multiplicadores de rol: es lo que mide "el más activo
+  /// del mes". Con los multiplicadores adentro, el que tiene x3 gana por tener
+  /// el rol y no por participar. `xp` sigue siendo la XP que se acumuló de
+  /// verdad (la que sube de nivel).
+  rawXp        Int      @default(0)
   messageCount Int      @default(0)
   voiceMinutes Int      @default(0)
   createdAt    DateTime @default(now())
@@ -750,6 +755,7 @@ model XpMonthlyProfile {
 
   @@id([guildId, userId, month])
   @@index([guildId, month, xp])
+  @@index([guildId, month, rawXp])
   @@map("xp_monthly_profiles")
 }
 

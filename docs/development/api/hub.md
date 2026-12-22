@@ -141,6 +141,14 @@ anteriores quedan como historial. El nivel y el nombre/avatar salen de
 `xp_profiles`, que es donde vive la identidad conocida. La pestaña se llama
 **Home** (la ruta ya era `home`).
 
+**El puesto del mes se mide sin multiplicadores.** La fila guarda dos cifras: `xp`
+(lo que se acumuló de verdad, con multiplicadores, que es lo que sube de nivel) y
+`rawXp` (lo mismo sin multiplicar). El ranking ordena y muestra `rawXp`: con los
+multiplicadores adentro, el que tiene el rol ×3 gana el puesto por el rol y no por
+participar. El bot manda las dos en cada `POST /internal/guilds/:guildId/xp/add`
+(`amount` y `rawAmount`); si falta `rawAmount` se toma igual a `amount`. El mismo
+criterio usa el puesto del mes en la ficha (`GET /guilds/:guildId/members/:userId`).
+
 ## El ranking del Dashboard
 
 **Las filas inactivas del Dashboard se marcan en rojo.** `getLeaderboard` no
