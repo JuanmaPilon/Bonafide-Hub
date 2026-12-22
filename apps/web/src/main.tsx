@@ -8675,14 +8675,12 @@ function EventReportModal({
   );
 }
 
-// Acento de los raid leads: el dorado de Raid Officer, el mismo del resto de la
-// app. El de los boosters lo pone el CSS del grid (es una sola lista).
-const HOME_LEAD_ACCENT = "201, 138, 27";
-
 // Los miembros nuevos se pintan con el color de su rol más alto. Sin rol con
 // color no hay nada que copiar de Discord, así que va el azul genérico del resto
-// de la app (el mismo de los roles sin paleta).
-const HOME_NEW_MEMBER_ACCENT = "106, 168, 255";
+// de la app (el mismo de los roles sin paleta). El acento de los raid leads y
+// este azul son tokens (`--home-lead-rgb`, `--home-new-rgb`) porque el mismo
+// color que se lee sobre el panel oscuro se pierde sobre el claro.
+const HOME_NEW_MEMBER_ACCENT = "var(--home-new-rgb)";
 
 // Color del rol de un miembro nuevo, corregido sólo si sobre el fondo del tema
 // en uso no se leería: los roles de Discord van del casi negro ("Unrank") al
@@ -8718,15 +8716,22 @@ function readableRoleColor(hex: string, theme: "dark" | "light"): string {
 
 // Nombre de un booster: los dos colores de su rol en Discord, en degradado. Con
 // degradado el relleno es transparente (background-clip: text) y el text-shadow
-// rosa de la tarjeta se ve como una mancha detrás de las letras.
+// rosa de la tarjeta se ve como una mancha detrás de las letras. Como el nombre
+// del ranking, pasa por `readableRoleColor`: el color del rol es el que se lee
+// en el tema en uso, no el crudo de Discord.
 function boosterNameStyle(
   role: BoosterRoleColors | null,
+  theme: "dark" | "light",
 ): CSSProperties | undefined {
-  const color = roleColorHex(role?.color);
-  if (!color) {
+  const raw = roleColorHex(role?.color);
+  if (!raw) {
     return undefined;
   }
-  const secondary = roleColorHex(role?.secondaryColor) ?? undefined;
+  const color = readableRoleColor(raw, theme);
+  const rawSecondary = roleColorHex(role?.secondaryColor) ?? undefined;
+  const secondary = rawSecondary
+    ? readableRoleColor(rawSecondary, theme)
+    : undefined;
   const style = levelColorsStyle(color, secondary);
   if (!style) {
     return undefined;
@@ -8820,7 +8825,6 @@ function HomeView({
   colorFor,
   leaderboard,
   leads,
-  leadsLoading,
   loading,
   monthlyLeaders,
   monthlyLeadersLoading,
@@ -8836,7 +8840,6 @@ function HomeView({
   colorFor: (level: number) => CSSProperties | undefined;
   leaderboard: LeaderboardEntry[];
   leads: GuildMemberCard[];
-  leadsLoading: boolean;
   loading: boolean;
   monthlyLeaders: LeaderboardEntry[];
   monthlyLeadersLoading: boolean;
@@ -8848,9 +8851,10 @@ function HomeView({
   username: string | null;
 }) {
   const top5 = leaderboard.slice(0, 5);
-  // Sin raid leads no va la tarjeta: una caja entera para decir "no hay" ocupa
-  // lugar y desbalancea la fila de seguimiento.
-  const showLeads = leadsLoading || leads.length > 0;
+  // La tarjeta de raid leads va sólo si hay leads: con la tarjeta de "cargando"
+  // la fila se pintaba con cuatro y se acomodaba a tres cuando llegaba la
+  // respuesta, y eso se veía como un salto al cargar.
+  const showLeads = leads.length > 0;
 
   return (
     <div className="home-view">
@@ -8910,7 +8914,7 @@ function HomeView({
                 )}
                 <span
                   className="home-member-name"
-                  style={boosterNameStyle(boosterRole)}
+                  style={boosterNameStyle(boosterRole, theme)}
                 >
                   <button
                     className="member-link"
@@ -8982,20 +8986,16 @@ function HomeView({
                 </p>
               </div>
             </div>
-            {leadsLoading ? (
-              <LoadingState label="Cargando raid leads…" />
-            ) : (
-              <div className="home-member-list">
-                {leads.map((lead) => (
-                  <HomeMemberRow
-                    accent={HOME_LEAD_ACCENT}
-                    key={lead.userId}
-                    member={lead}
-                    onOpenProfile={onOpenProfile}
-                  />
-                ))}
-              </div>
-            )}
+            <div className="home-member-list">
+              {leads.map((lead) => (
+                <HomeMemberRow
+                  accent="var(--home-lead-rgb)"
+                  key={lead.userId}
+                  member={lead}
+                  onOpenProfile={onOpenProfile}
+                />
+              ))}
+            </div>
           </section>
         ) : null}
 
@@ -9782,7 +9782,6 @@ function App() {
   );
   const [boostersLoading, setBoostersLoading] = useState(true);
   const [raidLeads, setRaidLeads] = useState<GuildMemberCard[]>([]);
-  const [raidLeadsLoading, setRaidLeadsLoading] = useState(true);
   const [monthlyLeaders, setMonthlyLeaders] = useState<LeaderboardEntry[]>([]);
   const [monthlyLeadersLoading, setMonthlyLeadersLoading] = useState(true);
   const [newMembers, setNewMembers] = useState<NewMemberCard[]>([]);
@@ -12916,9 +12915,14 @@ function App() {
     secondary?: string;
   } {
     const role = guildRoles.find((entry) => entry.id === rule.roleId);
+    const color = roleColorHex(role?.color);
+    const secondary = roleColorHex(role?.secondaryColor);
+    // El color que de verdad se pinta es el corregido para el tema: los rangos
+    // altos son blancos o pastel en Discord y sobre el panel claro el nombre y
+    // la placa del nivel desaparecían.
     return {
-      color: roleColorHex(role?.color) ?? undefined,
-      secondary: roleColorHex(role?.secondaryColor) ?? undefined,
+      color: color ? readableRoleColor(color, theme) : undefined,
+      secondary: secondary ? readableRoleColor(secondary, theme) : undefined,
     };
   }
 
@@ -13321,7 +13325,6 @@ function App() {
     raidLeadsGuildRef.current = selectedGuildId;
     if (!sameGuild) {
       setRaidLeads([]);
-      setRaidLeadsLoading(true);
     }
 
     let cancelled = false;
@@ -13334,11 +13337,6 @@ function App() {
       .catch(() => {
         if (!cancelled && !sameGuild) {
           setRaidLeads([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setRaidLeadsLoading(false);
         }
       });
 
@@ -13976,7 +13974,6 @@ function App() {
             colorFor={levelStyleFor}
             leaderboard={leaderboard}
             leads={raidLeads}
-            leadsLoading={raidLeadsLoading}
             loading={loadingGuildData || boostersLoading}
             monthlyLeaders={monthlyLeaders}
             monthlyLeadersLoading={monthlyLeadersLoading}

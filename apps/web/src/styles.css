@@ -67,6 +67,13 @@
   --tier-admin-text: #ff8a5c;
   --tier-officer-text: #ffd700;
   --tier-subofficer-text: #b96bff;
+
+  /* Acentos de las filas de Inicio que no salen de un rol de Discord: los raid
+     leads (el dorado de Raid Officer) y el azul por defecto de los miembros
+     nuevos. Van en canales porque pintan el borde, el avatar y el nombre; el
+     tema claro los oscurece, que es donde el dorado y el celular se pierden. */
+  --home-lead-rgb: 201, 138, 27;
+  --home-new-rgb: 106, 168, 255;
 }
 
 * {
@@ -844,10 +851,13 @@ a:hover {
 .leaderboard-table td {
   text-align: left;
   padding: 10px 12px;
-  border-bottom: 1px solid var(--line-soft);
 }
 
+/* Las filas no llevan separador: una línea por fila convertía la tabla en una
+   reja. El único divisor es el del encabezado, que separa los títulos de los
+   datos. */
 .leaderboard-table th {
+  border-bottom: 1px solid var(--line-soft);
   color: var(--muted);
   font-size: 0.8rem;
   text-transform: uppercase;
@@ -900,10 +910,6 @@ a:hover {
 
 .leaderboard-sort--active svg {
   opacity: 1;
-}
-
-.leaderboard-table tr:last-child td {
-  border-bottom: none;
 }
 
 /* El podio se marca sólo en la placa del número: un tinte de fila competía con
@@ -977,7 +983,6 @@ a:hover {
 .leaderboard-table tr.leaderboard-row--inactive td,
 .leaderboard-table tr.leaderboard-row--inactive.booster-ring td {
   background-image: linear-gradient(var(--danger-tint), var(--danger-tint));
-  border-bottom-color: transparent;
 }
 
 .leaderboard-table tr.leaderboard-row--inactive td:first-child {
@@ -10106,8 +10111,10 @@ select.list-order {
   flex: 0 0 auto;
 }
 
-/* Tema claro: las cajas usaban fondos navy fijos. */
-:root[data-theme="light"] .role-editor,
+/* Tema claro: las cajas usaban fondos navy fijos. El editor no es una tarjeta
+   (en el oscuro es transparente y su superficie es la del panel): pintarle un
+   fondo acá lo dejaba como un rectángulo de esquinas rectas adentro del panel
+   redondeado. */
 :root[data-theme="light"] .role-row {
   background: var(--surface-card);
   border-color: rgba(60, 85, 130, 0.22);
@@ -10814,8 +10821,8 @@ select.list-order {
   /* En claro el rojo va más saturado y el relleno baja: el 19% del oscuro sobre
      blanco se lava. */
   --danger-rgb: 190, 42, 32;
-  --danger-tint: rgba(190, 42, 32, 0.13);
-  --danger-tint-hover: rgba(190, 42, 32, 0.22);
+  --danger-tint: rgba(190, 42, 32, 0.1);
+  --danger-tint-hover: rgba(190, 42, 32, 0.18);
   /* Sobre el azul oscuro del tema claro, el tilde va blanco. */
   --checkbox-mark: #ffffff;
   /* Bordes en el tema claro: los mismos cuatro niveles que el oscuro, pero
@@ -10832,6 +10839,10 @@ select.list-order {
   --tier-admin-text: #b4462a;
   --tier-officer-text: #8a6d00;
   --tier-subofficer-text: #6b1fa8;
+  /* Los dos acentos de Inicio: el dorado de los raid leads es el del texto de
+     officer y el azul de los miembros nuevos, el acento de la marca. */
+  --home-lead-rgb: 138, 109, 0;
+  --home-new-rgb: 29, 78, 196;
   /* Superficies claras reutilizables. La tarjeta interior va en azul grisáceo,
      no en blanco: sobre el panel casi blanco, una tarjeta blanca sólo deja ver
      su borde y el contenido queda flotando. */
@@ -11271,6 +11282,23 @@ select.list-order {
 /* Nav Admin (naranja) más oscuro sobre fondo claro */
 :root[data-theme="light"] .nav-link--admin {
   color: #b3541f;
+}
+
+/* Avisos y errores en texto: el naranja pastel y el rojo claro del tema oscuro
+   se leen sobre el panel oscuro y desaparecen sobre el claro. Van con los mismos
+   tonos que ya usan las plaquitas de estado (`.raid-log-live`, `--danger`). */
+:root[data-theme="light"] .admin-note,
+:root[data-theme="light"] .mapping-warning,
+:root[data-theme="light"] .comunicado-note-draft,
+:root[data-theme="light"] .event-info-value.closed,
+:root[data-theme="light"] .event-count.bench,
+:root[data-theme="light"] .roster-missing-bench {
+  color: #8a4b00;
+}
+
+:root[data-theme="light"] .event-signup-error,
+:root[data-theme="light"] .staff-edit-confirm {
+  color: var(--danger);
 }
 
 :root[data-theme="light"] .nav-link--admin:hover {
