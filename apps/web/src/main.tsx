@@ -2561,7 +2561,10 @@ function ComunicadoTags({ tags }: { tags: EventTag[] }) {
 //
 // Solo actúa con puntero fino (mouse/trackpad): en touch no existe el hover y
 // las cartas se quedan con su animación automática de brillo.
-const KARUTA_TILT_MAX_DEG = 10;
+//
+// El punto del cursor va de -0.5 a 0.5, así que la inclinación real es de
+// ±(esta mitad): con 18 se mueve ±9° en los bordes de la carta.
+const KARUTA_TILT_MAX_DEG = 18;
 const KARUTA_TILT_PROPERTIES = [
   "--karuta-tilt-x",
   "--karuta-tilt-y",
