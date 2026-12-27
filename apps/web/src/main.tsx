@@ -16433,6 +16433,13 @@ function App() {
                                         className="karuta-card-glare"
                                       />
                                     ) : null}
+                                    {/* El print va en el marco de la carta, no
+                                        en la ficha: es un dato de la carta. */}
+                                    {card.printNumber != null ? (
+                                      <span className="karuta-print-badge">
+                                        #{card.printNumber}
+                                      </span>
+                                    ) : null}
                                   </div>
                                   <div className="karuta-drop-body">
                                     <strong>{card.cardName ?? "Carta"}</strong>
@@ -16446,11 +16453,6 @@ function App() {
                                       posee la carta
                                     </span>
                                     <div className="karuta-drop-reasons">
-                                      {card.printNumber != null ? (
-                                        <span className="karuta-drop-badge">
-                                          Print #{card.printNumber}
-                                        </span>
-                                      ) : null}
                                       {card.edition != null ? (
                                         <span className="karuta-drop-badge">
                                           Edición {card.edition}
