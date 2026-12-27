@@ -10145,12 +10145,12 @@ select.list-order {
   flex-direction: column;
   gap: 10px;
   border-radius: 16px;
-  overflow: hidden;
+  /* Sin overflow: hidden: el arte es lo único que se inclina, y si la ficha lo
+     recortara la carta quedaría cortada al girar. Las esquinas de arriba las
+     redondea el propio arte (.karuta-card-art-wrap). */
   border: 1px solid var(--line-mid);
   background: rgba(12, 19, 37, 0.55);
-  /* Para el tilt: relativa para poder subir su z-index mientras se inclina. */
   position: relative;
-  transform-origin: center;
 }
 
 /* ── Tilt 3D siguiendo al mouse ───────────────────────────────────────
@@ -10158,21 +10158,26 @@ select.list-order {
    escritas por el JS; acá solo se aplican. `perspective` en la MISMA
    transform le da a cada carta su propio punto de fuga, sin wrapper.
    Solo con puntero fino: en touch no hay hover y no queremos transform
-   colgado en cada carta de la grilla. */
+   colgado en cada carta de la grilla.
+
+   Se inclina el arte de la carta, no la ficha del hub: el bloque de abajo
+   (nombre, dueño, código) es texto y en 3D se deformaba y se veía borroso. */
 @media (hover: hover) and (pointer: fine) {
-  .karuta-drop-card {
+  .karuta-card-art-wrap {
+    transform-origin: center;
     transform: perspective(900px) rotateX(var(--karuta-tilt-x, 0deg))
       rotateY(var(--karuta-tilt-y, 0deg)) scale(var(--karuta-tilt-scale, 1));
     /* Vuelta a plano al salir del hover. */
     transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
   }
 
-  .karuta-drop-card.karuta-tilting {
+  .karuta-card-art-wrap.karuta-tilting {
     --karuta-tilt-scale: 1.03;
     /* Mientras sigue al mouse: reacción casi inmediata y capa GPU propia
        (el will-change se va al salir, así no quedan cientos de capas). */
     transition: transform 0.08s linear;
     will-change: transform;
+    /* Por encima de las fichas vecinas mientras se levanta. */
     z-index: 3;
   }
 }
@@ -10291,6 +10296,9 @@ select.list-order {
   gap: 4px;
   flex: 1;
   padding: 0 12px 12px;
+  /* La ficha ya no recorta (el tilt lo necesita): un nombre largo sin espacios
+     se partiría afuera de la tarjeta. */
+  overflow-wrap: anywhere;
 }
 
 /* Acción de la tarjeta (Quitar/Eliminar) anclada al borde inferior para que
@@ -10340,6 +10348,9 @@ select.list-order {
   position: relative;
   display: flex;
   overflow: hidden;
+  /* El radio que antes recortaba la ficha: el arte va pegado al borde de
+     arriba y es lo que tiene esquinas. */
+  border-radius: 15px 15px 0 0;
   /* Grupo propio para los blend modes (brillo y reflejo): sin esto el color
      sumado podría escaparse y mezclarse con lo que está fuera de la carta. */
   isolation: isolate;
@@ -10403,7 +10414,7 @@ select.list-order {
 }
 
 /* Al pasar el mouse el reflejo se intensifica (y la carta se inclina). */
-.karuta-drop-card:hover .karuta-card-glare {
+.karuta-card-art-wrap:hover .karuta-card-glare {
   opacity: 0.68;
 }
 

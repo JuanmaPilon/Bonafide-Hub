@@ -2545,6 +2545,11 @@ function ComunicadoTags({ tags }: { tags: EventTag[] }) {
 // reflejo holográfico se corre con el cursor. Toda la matemática la hace el
 // CSS: acá solo escribimos CSS custom properties en el elemento.
 //
+// Los handlers van en el arte (`.karuta-card-art-wrap`), que es el elemento
+// que se inclina: la ficha del hub que lo rodea (nombre, dueño, código) queda
+// quieta. Por eso las medidas se toman del propio arte y no de la tarjeta
+// entera: el centro de giro es el de la carta.
+//
 //   --karuta-tilt-x / --karuta-tilt-y   rotación en grados
 //   --karuta-glare-x / --karuta-glare-y posición (%) del reflejo
 //
@@ -16386,11 +16391,20 @@ function App() {
                                 <article
                                   className={`karuta-drop-card${tierClass}`}
                                   key={card.id}
-                                  onPointerEnter={handleKarutaCardPointerEnter}
-                                  onPointerLeave={handleKarutaCardPointerLeave}
-                                  onPointerMove={handleKarutaCardPointerMove}
                                 >
-                                  <div className="karuta-card-art-wrap">
+                                  {/* El tilt va en el arte, no en la ficha: el
+                                      bloque de abajo es texto y en 3D se
+                                      deformaba. */}
+                                  <div
+                                    className="karuta-card-art-wrap"
+                                    onPointerEnter={
+                                      handleKarutaCardPointerEnter
+                                    }
+                                    onPointerLeave={
+                                      handleKarutaCardPointerLeave
+                                    }
+                                    onPointerMove={handleKarutaCardPointerMove}
+                                  >
                                     {tier === "ultra" ? (
                                       <span className="karuta-tier-badge karuta-ultra-badge">
                                         💎 Ultra rara
