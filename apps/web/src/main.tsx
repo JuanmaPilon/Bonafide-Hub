@@ -16433,11 +16433,25 @@ function App() {
                                         className="karuta-card-glare"
                                       />
                                     ) : null}
-                                    {/* El print va en el marco de la carta, no
-                                        en la ficha: es un dato de la carta. */}
+                                    {/* El print y la edición van en el marco de
+                                        la carta, no en la ficha: son datos de
+                                        la carta. El print, a la izquierda, con
+                                        el color de su rareza; la edición, a la
+                                        derecha. */}
                                     {card.printNumber != null ? (
-                                      <span className="karuta-print-badge">
+                                      <span
+                                        className={`karuta-print-badge karuta-print-badge--${tier ?? "normal"}`}
+                                        title={`Print #${card.printNumber}`}
+                                      >
                                         #{card.printNumber}
+                                      </span>
+                                    ) : null}
+                                    {card.edition != null ? (
+                                      <span
+                                        className="karuta-edition-badge"
+                                        title={`Edición ${card.edition}`}
+                                      >
+                                        E{card.edition}
                                       </span>
                                     ) : null}
                                   </div>
@@ -16453,11 +16467,6 @@ function App() {
                                       posee la carta
                                     </span>
                                     <div className="karuta-drop-reasons">
-                                      {card.edition != null ? (
-                                        <span className="karuta-drop-badge">
-                                          Edición {card.edition}
-                                        </span>
-                                      ) : null}
                                       {card.wishlistCount != null ? (
                                         <span className="karuta-drop-badge">
                                           {card.wishlistCount} en wishlist
