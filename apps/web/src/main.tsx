@@ -1731,22 +1731,17 @@ const EVENT_ORDER_OPTIONS: Array<{ key: ListOrder; label: string }> = [
   { key: "za", label: "Z-A" },
 ];
 
-// Chips del filtro de rareza de Karuta: cada rareza lleva el MATERIAL que le
+// Chips del filtro de rareza de Karuta: cada uno lleva el MATERIAL que le
 // toca (acero la rara, dorado la súper, holográfico la ultra), el mismo que
 // usan las cartas. `modifier` es la clase que define ese material; "Todas" no
-// es una rareza y no tiene material.
-//
-// "Todas" va con el chip de color del hub en el gris azulado de "Sin asignar"
-// del roster: entre chips con material, un chip neutro se leía como un botón
-// de otra familia y, sin filtro elegido, no se notaba cuál estaba activo.
-const KARUTA_ALL_COLOR = "#869ed6";
-
+// es una rareza y va en el gris azulado de "Sin asignar" del roster, pero
+// sólido como los otros: un chip tenue entre gradientes se leía como apagado.
 const KARUTA_RARITY_FILTERS: Array<{
   key: KarutaRarityFilter;
   label: string;
-  modifier?: string;
+  modifier: string;
 }> = [
-  { key: "all", label: "Todas" },
+  { key: "all", label: "Todas", modifier: "karuta-rarity-chip--all" },
   { key: "normal", label: "Raras", modifier: "karuta-rarity-chip--normal" },
   { key: "super", label: "Súper raras", modifier: "karuta-rarity-chip--super" },
   { key: "ultra", label: "Ultra raras", modifier: "karuta-rarity-chip--ultra" },
@@ -16371,17 +16366,6 @@ function App() {
                                     key === "all"
                                       ? karutaCards.length
                                       : karutaRarityCounts[key];
-                                  if (!modifier) {
-                                    return (
-                                      <ColorFilterChip
-                                        active={active}
-                                        color={KARUTA_ALL_COLOR}
-                                        key={key}
-                                        label={`${label} (${count})`}
-                                        onToggle={() => setKarutaRarity(key)}
-                                      />
-                                    );
-                                  }
                                   return (
                                     <button
                                       className={`karuta-rarity-chip ${modifier}${active ? " active" : ""}`}

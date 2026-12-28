@@ -10711,6 +10711,20 @@ select.list-order {
   animation: karuta-shine 3.4s linear infinite;
 }
 
+/* "Todas": no es una rareza, así que va sin barrido de brillo, pero con el
+   material sólido del resto de la fila (un chip tenue entre gradientes se lee
+   como un filtro apagado). El color es el gris azulado de "Sin asignar" del
+   roster, oscurecido para que el texto blanco se lea. */
+.karuta-rarity-chip--all {
+  --chip-color: #869ed6;
+  border-color: rgba(134, 158, 214, 0.65);
+  background: linear-gradient(135deg, #3d4d74 0%, #5f76aa 55%, #869ed6 100%);
+}
+
+.karuta-rarity-chip--all::after {
+  display: none;
+}
+
 /* Rara: acero, sin brillo (es la rareza "base"). */
 .karuta-rarity-chip--normal {
   --chip-color: #aebbd0;
