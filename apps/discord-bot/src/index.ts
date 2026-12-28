@@ -4180,8 +4180,9 @@ type ParsedKarutaGrab = {
   mentionedUserId?: string;
 };
 
-// Grab confirmado: "@X took the <name> card `<code>`! It's in good condition."
-// Es texto plano (sin embed). En message.content la mención viene como <@ID>.
+// Grab confirmado: "@X took the **Name** card `<code>`! It's in good condition."
+// Es texto plano (sin embed) y el nombre viene en negrita. En message.content
+// la mención viene como <@ID>.
 function parseKarutaGrab(content: string): ParsedKarutaGrab | null {
   const match = content.match(
     /<@!?(\d+)>\s+took the\s+(.+?)\s+card\s+`([A-Za-z0-9]+)`/i,
@@ -4189,7 +4190,7 @@ function parseKarutaGrab(content: string): ParsedKarutaGrab | null {
   if (!match) {
     return null;
   }
-  const cardName = match[2].trim();
+  const cardName = stripKarutaMarkdown(match[2]);
   const code = match[3];
   if (!cardName || !code) {
     return null;
@@ -4886,47 +4887,18 @@ function stripKarutaMarkdown(text: string): string {
     .trim();
 }
 
-// kv → ver una carta. Formato REAL (visto en el embed crudo):
-//   Card Details
-//   description: "Owned by <@ID>\n\n**`code`** · `★★★★` · `#print` · `◈wish` · serie · **nombre**"
-// O sea: el dueño es una MENCIÓN (<@ID>) y la línea resumen usa markdown
-// (backticks y negrita). El símbolo de wishlist varía por carta.
-function parseKarutaKv(
-  embed: KarutaEmbed,
-  content: string,
-): ParsedKarutaKv | null {
-  const allText = [
-    content,
-    embed.title,
-    embed.description,
-    embed.author?.name,
-    embed.footer?.text,
-    ...(embed.fields ?? []).map((field) => `${field.name}: ${field.value}`),
-  ]
-    .filter(Boolean)
-    .join("\n");
+type KarutaCardSummary = {
+  cardName?: string;
+  code: string;
+  edition?: number;
+  printNumber?: number;
+  series?: string;
+};
 
-  const ownedMatch = allText.match(/owned by\s+(.+)/i);
-  if (!ownedMatch) {
-    return null;
-  }
-
-  const ownerRaw = ownedMatch[1].trim();
-  let ownerUserId: string | undefined;
-  let ownerUsername: string | undefined;
-  const mentionMatch = ownerRaw.match(/^<@!?(\d+)>$/);
-  if (mentionMatch) {
-    ownerUserId = mentionMatch[1];
-  } else {
-    ownerUsername = normalizeKarutaUsername(ownerRaw);
-    if (!ownerUsername) {
-      return null;
-    }
-  }
-
-  // Línea resumen CON markdown:
-  //   **`code`** · `★★★☆` · `#print` · `◈edición` · <serie> · **<nombre>**
-  // Las estrellas pueden ser llenas (★) o huecas (☆).
+// Línea resumen de una carta, la misma en `kv`, `kg` (transferencia) y `kci`:
+//   **`code`** · `★★★☆` · `#print` · `◈edición` · <serie> · **<nombre>**
+// Las estrellas pueden ser llenas (★) o huecas (☆).
+function parseKarutaCardSummary(allText: string): KarutaCardSummary | null {
   const summaryMatch = allText.match(
     /\*\*`([A-Za-z0-9]{5,32})`\*\*\s*·\s*`([★☆]+)`\s*·\s*`#(\d+)`\s*·\s*`([^`]+)`\s*·\s*(.+)$/m,
   );
@@ -4965,14 +4937,109 @@ function parseKarutaKv(
 
   return {
     cardName,
-    code: summaryMatch[1],
+    code,
     // El número tras el print (◈5, ♦4, #7, ✦2…) es la EDICIÓN.
     edition: Number(summaryMatch[4].replace(/\D/g, "")),
-    imageUrl: embed.image?.url || embed.thumbnail?.url || undefined,
-    ownerUserId,
-    ownerUsername,
     printNumber: Number(summaryMatch[3]),
     series,
+  };
+}
+
+function karutaEmbedImageUrl(embed: KarutaEmbed): string | undefined {
+  return embed.image?.url || embed.thumbnail?.url || undefined;
+}
+
+// Datos de cartas que Karuta ya mostró en el canal (`kv`, `kci`, `kg`) y que
+// todavía no nos sirvieron para nada. El aviso del grab es sólo texto (nombre
+// + code), así que si la carta pasó por el canal hace poco, el grab se puede
+// registrar con su print y edición reales en vez de a ciegas.
+const seenKarutaCards = new Map<
+  string,
+  KarutaCardSummary & { at: number; imageUrl?: string }
+>();
+const SEEN_KARUTA_CARD_TTL_MS = 2 * 60 * 60_000;
+
+function rememberSeenKarutaCard(
+  guildId: string,
+  embed: KarutaEmbed,
+  content: string,
+): void {
+  const summary = parseKarutaCardSummary(karutaEmbedText(embed, content));
+  if (!summary) {
+    return;
+  }
+  const now = Date.now();
+  seenKarutaCards.set(`${guildId}:${summary.code}`, {
+    ...summary,
+    at: now,
+    imageUrl: karutaEmbedImageUrl(embed),
+  });
+  for (const [key, value] of seenKarutaCards) {
+    if (now - value.at > SEEN_KARUTA_CARD_TTL_MS) {
+      seenKarutaCards.delete(key);
+    }
+  }
+}
+
+function readSeenKarutaCard(
+  guildId: string,
+  code: string,
+): (KarutaCardSummary & { at: number; imageUrl?: string }) | undefined {
+  const key = `${guildId}:${code}`;
+  const found = seenKarutaCards.get(key);
+  if (!found) {
+    return undefined;
+  }
+  if (Date.now() - found.at > SEEN_KARUTA_CARD_TTL_MS) {
+    seenKarutaCards.delete(key);
+    return undefined;
+  }
+  return found;
+}
+
+// kv → ver una carta. Formato REAL (visto en el embed crudo):
+//   Card Details
+//   description: "Owned by <@ID>\n\n**`code`** · `★★★★` · `#print` · `◈wish` · serie · **nombre**"
+// O sea: el dueño es una MENCIÓN (<@ID>) y la línea resumen usa markdown
+// (backticks y negrita). El símbolo de wishlist varía por carta.
+function parseKarutaKv(
+  embed: KarutaEmbed,
+  content: string,
+): ParsedKarutaKv | null {
+  const allText = karutaEmbedText(embed, content);
+
+  const ownedMatch = allText.match(/owned by\s+(.+)/i);
+  if (!ownedMatch) {
+    return null;
+  }
+
+  const ownerRaw = ownedMatch[1].trim();
+  let ownerUserId: string | undefined;
+  let ownerUsername: string | undefined;
+  const mentionMatch = ownerRaw.match(/^<@!?(\d+)>$/);
+  if (mentionMatch) {
+    ownerUserId = mentionMatch[1];
+  } else {
+    ownerUsername = normalizeKarutaUsername(ownerRaw);
+    if (!ownerUsername) {
+      return null;
+    }
+  }
+
+  const summary = parseKarutaCardSummary(allText);
+  if (!summary) {
+    return null;
+  }
+
+  return {
+    cardName: summary.cardName,
+    code: summary.code,
+    edition: summary.edition,
+    imageUrl: karutaEmbedImageUrl(embed),
+    ownerUserId,
+    ownerUsername,
+    printNumber: summary.printNumber,
+    series: summary.series,
   };
 }
 
@@ -5202,6 +5269,7 @@ async function postKarutaGrab(
   grab: {
     cardName: string;
     code: string;
+    grabberUserId?: string;
     grabberUsername?: string;
     wishlistCount?: number;
   },
@@ -5221,6 +5289,7 @@ async function postKarutaGrab(
         body: JSON.stringify({
           cardName: grab.cardName,
           code: grab.code,
+          grabberUserId: grab.grabberUserId,
           grabberUsername: grab.grabberUsername,
           sourceMessageId,
           wishlistCount: grab.wishlistCount,
@@ -5350,6 +5419,54 @@ async function postKarutaBurn(
       `[discord-bot] Karuta card burn error: ${getErrorMessage(error)}`,
     );
     return false;
+  }
+}
+
+// Carta que alguien levantó con `k` y que no estaba en la colección (nunca se
+// vio con `kv`). El aviso del grab es texto: trae el nombre, el code y quién la
+// agarró, pero no la rareza. Entonces se decide con lo que haya:
+//   - la wishlist, que la resuelve Card Companion (llenar el hueco típico), y
+//   - el print/edición/arte, si la carta pasó por el canal hace poco y quedó en
+//     `seenKarutaCards` (un `kv` o `kci` de alguien).
+// Si con eso no alcanza el criterio de rareza, no se registra: se completa
+// cuando alguien la mire con `kv`.
+async function registerKarutaCardFromGrab(input: {
+  cardName: string;
+  code: string;
+  grabberUserId?: string;
+  grabberUsername?: string;
+  guildConfig: Awaited<ReturnType<typeof getGuildConfig>>;
+  guildId: string;
+  wishlistCount?: number;
+}): Promise<void> {
+  const seen = readSeenKarutaCard(input.guildId, input.code);
+  const reasons = karutaRareReasons(
+    seen?.printNumber,
+    input.wishlistCount,
+    input.guildConfig,
+  );
+  if (reasons.length === 0) {
+    console.log(
+      `[discord-bot] Karuta grab no registrado (no rara): ${input.code} print=${seen?.printNumber ?? "?"} wishlist=${input.wishlistCount ?? "?"}`,
+    );
+    return;
+  }
+
+  const saved = await postKarutaCard(input.guildId, {
+    cardName: seen?.cardName ?? input.cardName,
+    code: input.code,
+    edition: seen?.edition,
+    imageUrl: seen?.imageUrl,
+    ownerUserId: input.grabberUserId,
+    ownerUsername: input.grabberUsername,
+    printNumber: seen?.printNumber,
+    series: seen?.series,
+    wishlistCount: input.wishlistCount,
+  });
+  if (saved) {
+    console.log(
+      `[discord-bot] Karuta carta registrada por grab: ${input.code} (${input.grabberUsername ?? "?"}) rara por ${reasons.join(" + ")}`,
+    );
   }
 }
 
@@ -5659,12 +5776,14 @@ async function handleKarutaDropMessage(message: Message): Promise<void> {
 
   // 1) Grab: texto plano, sin embed ("@X took the <name> card `<code>`!").
   //    Si el code ya está en la colección, se transfiere la posesión al
-  //    grabber.
+  //    grabber; si no está, se registra como rara cuando cumple el criterio.
   const grab = inWatchedChannel ? parseKarutaGrab(message.content) : null;
   if (grab) {
-    const grabberUsername = grab.mentionedUserId
-      ? (message.mentions.members?.get(grab.mentionedUserId)?.displayName ??
-        message.mentions.users.get(grab.mentionedUserId)?.username)
+    const grabberUserId = grab.mentionedUserId;
+    const grabberUsername = grabberUserId
+      ? ((message.mentions.members?.get(grabberUserId)?.displayName ??
+          message.mentions.users.get(grabberUserId)?.username) ??
+        (await resolveKarutaUsername(message, grabberUserId)))
       : undefined;
     const wishlistCount = await resolveKarutaWishlist(
       message.guildId,
@@ -5687,13 +5806,25 @@ async function handleKarutaDropMessage(message: Message): Promise<void> {
     const grabResult = await postKarutaGrab(message.guildId, message.id, {
       cardName: grab.cardName,
       code: grab.code,
+      grabberUserId,
       grabberUsername,
       wishlistCount,
     });
     if (grabResult.ok) {
       console.log(
-        `[discord-bot] Karuta grab detectado: ${grab.code} por ${grabberUsername ?? "?"} wishlist=${wishlistCount ?? "?"}${grabResult.processed ? "" : " (carta no registrada: falta kv)"}`,
+        `[discord-bot] Karuta grab detectado: ${grab.code} por ${grabberUsername ?? "?"} wishlist=${wishlistCount ?? "?"}${grabResult.processed ? "" : " (no registrada)"}`,
       );
+      if (!grabResult.processed) {
+        await registerKarutaCardFromGrab({
+          cardName: grab.cardName,
+          code: grab.code,
+          grabberUserId,
+          grabberUsername,
+          guildConfig,
+          guildId: message.guildId,
+          wishlistCount,
+        });
+      }
     }
     return;
   }
@@ -5704,6 +5835,10 @@ async function handleKarutaDropMessage(message: Message): Promise<void> {
   }
 
   for (const rawEmbed of embeds) {
+    // Cualquier embed de carta que pase por el canal (kv, kci, transfer):
+    // guardamos sus datos por si después alguien la levanta con `k`.
+    rememberSeenKarutaCard(message.guildId, rawEmbed, message.content);
+
     // Transferencia (kg) aceptada: cambia el dueño de la carta (vale en
     // cualquier canal, ver `inWatchedChannel`).
     const transfer = parseKarutaTransfer(rawEmbed, message.content);
@@ -5866,6 +6001,10 @@ async function handleKarutaMessageUpdate(message: Message): Promise<void> {
     message.channelId === guildConfig.karutaChannelId;
 
   for (const rawEmbed of message.embeds.map((embed) => embed.toJSON())) {
+    // Igual que en MessageCreate: la carta queda cacheada para un grab
+    // posterior.
+    rememberSeenKarutaCard(message.guildId, rawEmbed, message.content);
+
     // Transferencia aceptada (Karuta edita el mensaje del pedido).
     const transfer = parseKarutaTransfer(rawEmbed, message.content);
     if (transfer) {

@@ -248,9 +248,11 @@ export async function deleteKarutaCard(
 
 // Grab de una carta ya registrada en la colección: transfiere el dueño.
 // Best-effort: si la carta nunca se vio con `kv` no está en la colección y no
-// podemos saber su rareza, así que se ignora.
+// podemos saber su rareza, así que se ignora (el bot la registra aparte si la
+// wishlist la hace rara).
 export async function processKarutaGrab(input: {
   code: string;
+  grabberUserId?: string;
   grabberUsername?: string;
   guildId: string;
   wishlistCount?: number;
@@ -265,7 +267,9 @@ export async function processKarutaGrab(input: {
   const updated = await prisma.karutaCard.update({
     where: { id: card.id },
     data: {
-      ownerUsername: input.grabberUsername,
+      // El dueño cambió: si el bot no manda el id, el viejo seguro ya no vale.
+      ownerUserId: input.grabberUserId ?? null,
+      ownerUsername: input.grabberUsername ?? card.ownerUsername,
       wishlistCount: input.wishlistCount ?? card.wishlistCount,
       lastSeenAt: new Date(),
     },

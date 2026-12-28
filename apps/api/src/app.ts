@@ -9409,6 +9409,7 @@ export async function buildApp() {
     const body = (request.body ?? {}) as {
       cardName?: string;
       code?: string;
+      grabberUserId?: string;
       grabberUsername?: string;
       sourceMessageId?: string;
       wishlistCount?: number;
@@ -9425,6 +9426,7 @@ export async function buildApp() {
 
     const result = await processKarutaGrab({
       code: body.code,
+      grabberUserId: body.grabberUserId,
       grabberUsername: body.grabberUsername,
       guildId: params.guildId,
       wishlistCount: body.wishlistCount,

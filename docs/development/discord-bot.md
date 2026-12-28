@@ -305,9 +305,23 @@ el bot maneja los clicks con mensajes efímeros y guarda por API interna:
 
 ### Karuta (cartas raras y wishlists)
 
-`kv` (ver carta) es lo único que registra cartas en la colección; `ka` guarda
-álbumes y `grab`/`kg` transfieren el dueño. El criterio de rareza es OR:
+`kv` (ver carta) registra cartas en la colección; `ka` guarda álbumes y
+`grab`/`kg` transfieren el dueño. El criterio de rareza es OR:
 `print <= karutaRarePrintMax` **o** `wishlist >= karutaRareWishlistMin`.
+
+**Un grab (`k`) también registra la carta, sin esperar un `kv`.** El aviso del
+grab es texto (`<@X> took the **Nombre** card \`code\`!`): trae el nombre, el
+code y quién la agarró, pero no el print. Entonces, si la carta no estaba en la
+colección, se decide con lo que hay: la **wishlist** (Card Companion la anunció
+al dropear y queda en `karuta_wishlists`) y, si la carta pasó por el canal hace
+poco (`kv`/`kci`/`kg` de alguien, caché en memoria de 2 h), su print, edición,
+serie y arte. Si con eso no alcanza el criterio OR, no se registra; se completa
+cuando alguien la mire con `kv` (el `upsert` por code rellena los datos que
+faltaban). Los grabs que no registran quedan en el log con el print/wishlist que
+se tenían (`Karuta grab no registrado (no rara)`).
+
+Los dos caminos de posesión (grab y `kg`) mandan también el **id** del dueño
+nuevo al API, así `ownerUserId` y `ownerUsername` no se desincronizan.
 
 **Los trades (`kg`) cambian el dueño sin esperar un `kv`.** Karuta manda un
 embed "Card Transfer" cuando alguien pide transferir una carta y lo **edita**

@@ -72,6 +72,7 @@ CSV o PDF) y el historial. Las imágenes de los avisos se suben desde el hub
 
 El juego de cartas de la comunidad: qué cartas raras aparecieron (con su print y
 las wishlists), las colecciones de cada uno y una guía de los comandos de Karuta.
+Una carta rara entra sola cuando alguien la mira (`kv`) o la levanta (`k`).
 
 ### Torneos
 
