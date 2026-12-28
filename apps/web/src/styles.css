@@ -10642,13 +10642,17 @@ select.list-order {
     0 2px 10px rgba(0, 0, 0, 0.4);
 }
 
-/* La edición es el dato secundario: queda apagada para que el print (que es el
-   que habla de la rareza) sea el que lleve el color. */
+/* La edición es un dato de la tirada, no de la rareza: va siempre del mismo
+   color (el naranja del acento fuerte) para que no compita con el print, que es
+   el que sí cambia de material según la categoría. */
 .karuta-edition-badge {
   right: 8px;
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #cbd5e6;
-  text-shadow: none;
+  border-color: rgba(255, 138, 92, 0.75);
+  background: rgba(52, 26, 10, 0.82);
+  color: #ffbe96;
+  box-shadow:
+    0 0 10px rgba(255, 112, 67, 0.3),
+    0 2px 10px rgba(0, 0, 0, 0.4);
 }
 
 /* ── Chips del filtro de rareza ─────────────────────────────────────
