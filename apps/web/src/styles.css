@@ -10711,36 +10711,11 @@ select.list-order {
   animation: karuta-shine 3.4s linear infinite;
 }
 
-/* "Todas": no es una rareza, va sin material ni brillo. */
-.karuta-rarity-chip--all {
-  border-color: rgba(134, 158, 214, 0.35);
-  background: rgba(12, 19, 37, 0.72);
-  color: var(--text);
-  text-shadow: none;
-}
-
-.karuta-rarity-chip--all::after {
-  display: none;
-}
-
-.karuta-rarity-chip--all.active {
-  border-color: #6aa8ff;
-  background: rgba(106, 168, 255, 0.22);
-  color: #dce9ff;
-}
-
 /* Rara: acero, sin brillo (es la rareza "base"). */
 .karuta-rarity-chip--normal {
   --chip-color: #aebbd0;
   border-color: rgba(170, 190, 220, 0.5);
   background: linear-gradient(135deg, #465064 0%, #6f7f99 55%, #aebbd0 100%);
-}
-
-/* "Todas" en claro: el fondo oscuro del tema oscuro no tiene sentido ahí. */
-:root[data-theme="light"] .karuta-rarity-chip--all {
-  border-color: rgba(120, 140, 175, 0.4);
-  background: rgba(255, 255, 255, 0.88);
-  color: var(--text);
 }
 
 .karuta-rarity-chip--normal::after {
@@ -11161,14 +11136,6 @@ select.list-order {
 
 :root[data-theme="light"] .event-deadline.paused {
   color: #4d5f85;
-}
-
-/* Chip de rareza "Todas" activo: el texto claro del tema oscuro desaparecía
-   sobre el fondo blanco. */
-:root[data-theme="light"] .karuta-rarity-chip--all.active {
-  border-color: rgba(29, 78, 196, 0.55);
-  background: rgba(29, 78, 196, 0.14);
-  color: #1b3f96;
 }
 
 /* Botones de color pleno: la regla clara de .ghost-button / .icon-button les
