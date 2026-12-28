@@ -170,9 +170,10 @@ mismo color, las celdas leen como una sola pieza. El relleno va **plano y no en
 degradado**: el fondo se repinta en cada celda, y un degradado se corta en cada
 columna dejando rayas verticales.
 
-El ícono va en un chip redondo, igual que el ◈ del booster. El anillo giratorio
-del booster **se apaga** en esas filas: el degradado rosa competía con el rojo y
-la advertencia dejaba de leerse (el ◈ sigue avisando que es booster).
+El ícono va en un chip redondo, igual que el diamante del booster. El anillo
+giratorio del booster **se apaga** en esas filas: el degradado rosa competía con
+el rojo y la advertencia dejaba de leerse (el diamante sigue avisando que es
+booster).
 
 **El hover de una fila inactiva mantiene el rojo.** El hover general de la tabla
 pinta el fondo de neutro, así que la fila se "apagaba" justo cuando el cursor la

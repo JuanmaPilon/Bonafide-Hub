@@ -273,12 +273,15 @@ a:hover {
 }
 
 .booster-gem {
+  display: inline-flex;
+  align-items: center;
   color: #f47fff;
-  font-size: 0.85rem;
-  line-height: 1;
-  text-shadow:
-    0 0 8px #f47fff,
-    0 0 16px #f47fff66;
+  filter: drop-shadow(0 0 4px rgba(244, 127, 255, 0.85));
+}
+
+.booster-gem svg {
+  width: 13px;
+  height: 13px;
 }
 
 .app-shell {
@@ -993,8 +996,8 @@ a:hover {
   border-radius: 0 14px 14px 0;
 }
 
-/* La marca: el mismo chip redondo que el ◈ del booster, en rojo. Suelto, el
-   ícono parecía un ícono más que una marca del sistema. */
+/* La marca: el mismo chip redondo que el diamante del booster, en rojo. Suelto,
+   el ícono parecía un ícono más que una marca del sistema. */
 td .leaderboard-danger {
   display: inline-flex;
   flex-shrink: 0;
@@ -1016,8 +1019,8 @@ td .leaderboard-danger svg {
 }
 
 /* El anillo giratorio del booster se apaga en una fila inactiva: el degradado
-   rosa pelea con el rojo y la advertencia dejaba de leerse. El ◈ al lado del
-   nombre sigue avisando que es booster. */
+   rosa pelea con el rojo y la advertencia dejaba de leerse. El diamante al lado
+   del nombre sigue avisando que es booster. */
 .leaderboard-table tr.leaderboard-row--inactive.booster-ring::after {
   display: none;
 }
@@ -5366,6 +5369,10 @@ td .leaderboard-danger svg {
   box-shadow: 0 4px 14px var(--booster-tint-b);
 }
 
+/* La marca de Server Booster. Usa el ícono de Phosphor y no el glifo "◈": el
+   glifo es texto, Space Grotesk no lo trae y cae a la fuente del sistema, así
+   que su tamaño y su centro cambiaban según la máquina. El SVG se centra por
+   geometría, igual que el ícono de inactivo que va al lado. */
 .booster-badge {
   display: inline-flex;
   align-items: center;
@@ -5376,13 +5383,15 @@ td .leaderboard-danger svg {
   background: rgba(244, 127, 255, 0.16);
   border: 1px solid rgba(244, 127, 255, 0.5);
   color: #f47fff;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1;
-  text-shadow: 0 0 6px rgba(244, 127, 255, 0.8);
   box-shadow: 0 0 8px rgba(244, 127, 255, 0.3);
   cursor: default;
   flex-shrink: 0;
+}
+
+.booster-badge svg {
+  width: 12px;
+  height: 12px;
+  filter: drop-shadow(0 0 3px rgba(244, 127, 255, 0.85));
 }
 
 @media (max-width: 760px) {
@@ -5884,11 +5893,16 @@ td .leaderboard-danger svg {
 }
 
 .boost-gem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: #f47fff;
-  text-shadow:
-    0 0 8px #f47fff,
-    0 0 16px #f47fff66;
-  font-size: 1.1rem;
+  filter: drop-shadow(0 0 4px rgba(244, 127, 255, 0.85));
+}
+
+.boost-gem svg {
+  width: 15px;
+  height: 15px;
 }
 
 .dashboard-stack {
@@ -11457,9 +11471,22 @@ select.list-order {
 
 /* La joya del contador de boosts es un neón sobre el panel oscuro: en claro el
    magenta pastel y su halo desaparecen en blanco. */
-:root[data-theme="light"] .boost-gem {
+:root[data-theme="light"] .boost-gem,
+:root[data-theme="light"] .booster-badge {
   color: #b429c2;
-  text-shadow: none;
+}
+
+:root[data-theme="light"] .boost-gem svg,
+:root[data-theme="light"] .booster-badge svg {
+  filter: none;
+}
+
+/* El chip del booster: el pastel sobre blanco queda como un aro lavado, así que
+   toma el mismo tinte que el contador de boosts del tema claro. */
+:root[data-theme="light"] .booster-badge {
+  background: rgba(190, 60, 200, 0.14);
+  border-color: rgba(190, 60, 200, 0.55);
+  box-shadow: 0 0 8px rgba(190, 60, 200, 0.18);
 }
 
 /* Nav Admin (naranja) más oscuro sobre fondo claro */

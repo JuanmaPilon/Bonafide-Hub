@@ -28,6 +28,7 @@ import {
   ClockCounterClockwise,
   Confetti,
   CopySimple,
+  Diamond,
   DownloadSimple,
   EyeSlash,
   Fire,
@@ -6789,7 +6790,7 @@ function ServerStats({
         <span className="label">Boosts de Nitro</span>
         <strong className="stat-boost">
           <span className="boost-gem" aria-hidden="true">
-            ◈
+            <Diamond weight="fill" />
           </span>
           {boosts ?? "—"}
         </strong>
@@ -8888,7 +8889,7 @@ function HomeView({
           </div>
           <span className="boost-count-badge">
             <span className="boost-gem" aria-hidden="true">
-              ◈
+              <Diamond weight="fill" />
             </span>
             {boostCount ?? "—"}
           </span>
@@ -13654,7 +13655,7 @@ function App() {
                     >
                       {pill.isBooster ? (
                         <span className="booster-gem" aria-hidden="true">
-                          ◈
+                          <Diamond weight="fill" />
                         </span>
                       ) : null}
                       {pill.name}
@@ -13667,7 +13668,7 @@ function App() {
                     >
                       {pill.isBooster ? (
                         <span className="booster-gem" aria-hidden="true">
-                          ◈
+                          <Diamond weight="fill" />
                         </span>
                       ) : null}
                       {pill.name}
@@ -14274,7 +14275,7 @@ function App() {
                                       title="Server Booster"
                                       aria-label="Server Booster"
                                     >
-                                      ◈
+                                      <Diamond weight="fill" />
                                     </span>
                                   ) : null}
                                   {entry.decay?.decaying ? (
