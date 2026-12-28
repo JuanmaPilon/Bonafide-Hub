@@ -5020,29 +5020,14 @@ function parseKarutaBurn(
 }
 
 type ParsedKarutaTransfer = {
-  cardName?: string;
   code: string;
-  edition?: number;
-  fromUserId?: string;
-  printNumber?: number;
-  series?: string;
   toUserId?: string;
 };
 
-// kg → transferir una carta. Formato (embed, aceptado):
-//   Card Transfer
-//   <@from> → <@to>
-//   code - ★★★★ - #print - ♦edición - serie - nombre
-//   "Card transfer has been accepted."
-function parseKarutaTransfer(
-  embed: KarutaEmbed,
-  content: string,
-): ParsedKarutaTransfer | null {
-  if (embed.title !== "Card Transfer") {
-    return null;
-  }
-
-  const allText = [
+// Texto plano de un embed, con el markdown afuera (Karuta escribe los codes y
+// las estrellas entre backticks y negritas).
+function karutaEmbedText(embed: KarutaEmbed, content: string): string {
+  return [
     content,
     embed.title,
     embed.description,
@@ -5052,36 +5037,78 @@ function parseKarutaTransfer(
   ]
     .filter(Boolean)
     .join("\n");
+}
 
-  // Solo nos interesa cuando la transferencia fue ACEPTADA.
-  if (!/transfer has been accepted/i.test(allText)) {
+// El code de la carta en la línea resumen de una transferencia. Es la misma
+// línea que la de `kv` (code · ★★★★ · #print · ◈edición · serie · nombre),
+// pero Karuta le cambió el separador con los años ("-" al principio, "·" hoy),
+// así que se ancla en las estrellas; si no hay línea con estrellas, se toma el
+// code entre backticks (en Karuta el code siempre va en un span de código).
+function parseKarutaTransferCode(
+  allText: string,
+  plainText: string,
+): string | undefined {
+  const summary = plainText.match(
+    /([A-Za-z0-9]{5,32})\s*(?:·|-|—|\|)\s*[★☆]{3,}/,
+  );
+  if (summary) {
+    return summary[1];
+  }
+  return allText.match(/`([A-Za-z0-9]{5,12})`/)?.[1];
+}
+
+// A quién va la carta. El formato conocido es `<@from> → <@to>`; si Karuta lo
+// escribe con texto ("to <@id>") también vale, y si sólo hay dos menciones, la
+// segunda es la que recibe. Sin destinatario claro no se toca la carta: poner
+// el dueño en blanco es peor que dejar la posesión como estaba.
+function parseKarutaTransferTarget(plainText: string): string | undefined {
+  const arrow = plainText.match(
+    /<@!?(\d+)>\s*(?:→|➜|⇒|➡|->|=>)\s*<@!?(\d+)>/,
+  );
+  if (arrow) {
+    return arrow[2];
+  }
+  const toMention = plainText.match(/\bto\s+<@!?(\d+)>/i);
+  if (toMention) {
+    return toMention[1];
+  }
+  const mentions = [...plainText.matchAll(/<@!?(\d+)>/g)].map(
+    (match) => match[1],
+  );
+  return mentions.length >= 2 ? mentions[mentions.length - 1] : undefined;
+}
+
+// kg → transferir una carta. El mensaje es un embed "Card Transfer" que primero
+// espera la confirmación de la otra persona; cuando la acepta, Karuta lo EDITA
+// y dice "Card transfer has been accepted.". Ese edit es el que nos interesa.
+//
+// De la carta sólo hace falta el code: el print, la edición, el nombre y la
+// serie ya están en la colección (los registra `kv`). Y el dueño nuevo sale de
+// la mención del destinatario, no de un nombre escrito a mano.
+function parseKarutaTransfer(
+  embed: KarutaEmbed,
+  content: string,
+): ParsedKarutaTransfer | null {
+  if (!embed.title || !/transfer/i.test(embed.title)) {
+    return null;
+  }
+
+  const allText = karutaEmbedText(embed, content);
+
+  // Sólo nos interesa cuando la transferencia fue ACEPTADA: antes de eso el
+  // embed es el pedido esperando que la otra persona responda.
+  if (!/\baccepted\b/i.test(allText)) {
     return null;
   }
 
   const plainText = allText.replace(/[`*~_]/g, "");
-
-  const transferMatch = plainText.match(/<@!?(\d+)>\s*→\s*<@!?(\d+)>/);
-  if (!transferMatch) {
+  const code = parseKarutaTransferCode(allText, plainText);
+  const toUserId = parseKarutaTransferTarget(plainText);
+  if (!code || !toUserId) {
     return null;
   }
 
-  // Resumen: code - ★★★★ - #print - ♦edición - serie - nombre
-  const summaryMatch = plainText.match(
-    /([A-Za-z0-9]{5,32})\s*-\s*([★☆]+)\s*-\s*#(\d+)\s*-\s*(\D*\d+)\s*-\s*(.+?)\s*-\s*(.+)$/m,
-  );
-  if (!summaryMatch) {
-    return null;
-  }
-
-  return {
-    cardName: summaryMatch[6].trim() || undefined,
-    code: summaryMatch[1],
-    edition: Number(summaryMatch[4].replace(/\D/g, "")),
-    fromUserId: transferMatch[1],
-    printNumber: Number(summaryMatch[3]),
-    series: summaryMatch[5].trim() || undefined,
-    toUserId: transferMatch[2],
-  };
+  return { code, toUserId };
 }
 
 type ParsedKarutaAlbum = {
@@ -5328,7 +5355,7 @@ async function postKarutaBurn(
 
 async function postKarutaTransfer(
   guildId: string,
-  transfer: { code: string; toUsername?: string },
+  transfer: { code: string; toUserId?: string; toUsername?: string },
 ): Promise<boolean> {
   const baseUrl = env.BOT_CONFIG_API_URL?.trim().replace(/\/+$/, "");
   const token = env.BOT_CONFIG_API_TOKEN?.trim();
@@ -5344,6 +5371,7 @@ async function postKarutaTransfer(
       {
         body: JSON.stringify({
           code: transfer.code,
+          toUserId: transfer.toUserId,
           toUsername: transfer.toUsername,
         }),
         headers: {
@@ -5369,6 +5397,64 @@ async function postKarutaTransfer(
     );
     return false;
   }
+}
+
+// Quién recibe la carta: el nombre visible del server; si ya no está (o no se
+// pudo leer), el username global, para no dejar la carta con dueño vacío.
+async function resolveKarutaUsername(
+  message: Message,
+  userId: string,
+): Promise<string | undefined> {
+  const member = await message.guild?.members.fetch(userId).catch(() => null);
+  if (member) {
+    return member.displayName;
+  }
+  const user = await message.client.users.fetch(userId).catch(() => null);
+  return user?.username;
+}
+
+// Transferencia aceptada: resuelve el nombre del que recibe y le avisa al API
+// para que le cambie el dueño a la carta (por code).
+async function saveKarutaTransfer(
+  message: Message,
+  transfer: ParsedKarutaTransfer,
+): Promise<boolean> {
+  if (!message.guildId || !transfer.toUserId) {
+    return false;
+  }
+  const toUsername = await resolveKarutaUsername(message, transfer.toUserId);
+  const saved = await postKarutaTransfer(message.guildId, {
+    code: transfer.code,
+    toUserId: transfer.toUserId,
+    toUsername,
+  });
+  if (saved) {
+    console.log(
+      `[discord-bot] Karuta transfer aceptado: ${transfer.code} → ${toUsername ?? transfer.toUserId}`,
+    );
+  }
+  return saved;
+}
+
+// Diagnóstico: una transferencia aceptada que no supimos leer se pierde en
+// silencio (y el hub sigue mostrando al dueño viejo). Que quede el texto en el
+// log para poder ajustar el parser si Karuta cambia el formato.
+function logUnparsedKarutaTransfer(
+  embed: KarutaEmbed,
+  content: string,
+): void {
+  if (!embed.title || !/transfer/i.test(embed.title)) {
+    return;
+  }
+  const text = karutaEmbedText(embed, content);
+  if (!/\baccepted\b/i.test(text)) {
+    return;
+  }
+  console.warn(
+    `[discord-bot] Karuta transfer aceptada sin parsear: ${text
+      .replace(/\n/g, " | ")
+      .slice(0, 300)}`,
+  );
 }
 
 async function postKarutaAlbum(
@@ -5532,18 +5618,20 @@ async function handleKarutaDropMessage(message: Message): Promise<void> {
   const karutaBotUserId =
     guildConfig.karutaBotUserId?.trim() || DEFAULT_KARUTA_BOT_USER_ID;
 
-  if (
-    guildConfig.karutaChannelId &&
-    message.channelId !== guildConfig.karutaChannelId
-  ) {
-    return;
-  }
+  // El canal vigilado es donde Karuta postea drops, `kv`, `ka`... Los trades
+  // (`kg`) pueden caer en cualquier canal del server: el mensaje lo manda
+  // igual el bot de Karuta y la posesión es la misma, así que esos se procesan
+  // siempre (los `kv` de otro canal no, para no llenar la colección con lo que
+  // se hable fuera del canal de Karuta).
+  const inWatchedChannel =
+    !guildConfig.karutaChannelId ||
+    message.channelId === guildConfig.karutaChannelId;
 
   // Card Companion (u otro bot) anuncia la wishlist de un drop. No es el bot
   // de Karuta, así que lo procesamos aparte y salimos.
   if (message.author.id !== karutaBotUserId) {
     // Nuestros propios mensajes también son de un bot: los ignoramos.
-    if (message.author.id === client.user?.id) {
+    if (message.author.id === client.user?.id || !inWatchedChannel) {
       return;
     }
 
@@ -5572,7 +5660,7 @@ async function handleKarutaDropMessage(message: Message): Promise<void> {
   // 1) Grab: texto plano, sin embed ("@X took the <name> card `<code>`!").
   //    Si el code ya está en la colección, se transfiere la posesión al
   //    grabber.
-  const grab = parseKarutaGrab(message.content);
+  const grab = inWatchedChannel ? parseKarutaGrab(message.content) : null;
   if (grab) {
     const grabberUsername = grab.mentionedUserId
       ? (message.mentions.members?.get(grab.mentionedUserId)?.displayName ??
@@ -5616,25 +5704,16 @@ async function handleKarutaDropMessage(message: Message): Promise<void> {
   }
 
   for (const rawEmbed of embeds) {
-    // Transferencia (kg) aceptada: cambia el dueño de la carta.
+    // Transferencia (kg) aceptada: cambia el dueño de la carta (vale en
+    // cualquier canal, ver `inWatchedChannel`).
     const transfer = parseKarutaTransfer(rawEmbed, message.content);
     if (transfer) {
-      const toUsername = transfer.toUserId
-        ? (
-            await message.guild?.members
-              .fetch(transfer.toUserId)
-              .catch(() => null)
-          )?.displayName
-        : undefined;
-      const saved = await postKarutaTransfer(message.guildId, {
-        code: transfer.code,
-        toUsername,
-      });
-      if (saved) {
-        console.log(
-          `[discord-bot] Karuta transfer aceptado: ${transfer.code} → ${toUsername ?? "?"}`,
-        );
-      }
+      await saveKarutaTransfer(message, transfer);
+      continue;
+    }
+    logUnparsedKarutaTransfer(rawEmbed, message.content);
+
+    if (!inWatchedChannel) {
       continue;
     }
 
@@ -5780,33 +5859,22 @@ async function handleKarutaMessageUpdate(message: Message): Promise<void> {
   if (message.author.id !== karutaBotUserId) {
     return;
   }
-  if (
-    guildConfig.karutaChannelId &&
-    message.channelId !== guildConfig.karutaChannelId
-  ) {
-    return;
-  }
+  // Igual que en MessageCreate: el trade puede caer en cualquier canal, el
+  // resto (kv, álbumes) sólo en el canal vigilado.
+  const inWatchedChannel =
+    !guildConfig.karutaChannelId ||
+    message.channelId === guildConfig.karutaChannelId;
 
   for (const rawEmbed of message.embeds.map((embed) => embed.toJSON())) {
-    // Transferencia aceptada.
+    // Transferencia aceptada (Karuta edita el mensaje del pedido).
     const transfer = parseKarutaTransfer(rawEmbed, message.content);
     if (transfer) {
-      const toUsername = transfer.toUserId
-        ? (
-            await message.guild?.members
-              .fetch(transfer.toUserId)
-              .catch(() => null)
-          )?.displayName
-        : undefined;
-      const saved = await postKarutaTransfer(message.guildId, {
-        code: transfer.code,
-        toUsername,
-      });
-      if (saved) {
-        console.log(
-          `[discord-bot] Karuta transfer aceptado (edit): ${transfer.code} → ${toUsername ?? "?"}`,
-        );
-      }
+      await saveKarutaTransfer(message, transfer);
+      continue;
+    }
+    logUnparsedKarutaTransfer(rawEmbed, message.content);
+
+    if (!inWatchedChannel) {
       continue;
     }
 

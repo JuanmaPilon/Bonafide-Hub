@@ -9459,6 +9459,7 @@ export async function buildApp() {
 
       const body = (request.body ?? {}) as {
         code?: string;
+        toUserId?: string;
         toUsername?: string;
       };
 
@@ -9469,6 +9470,7 @@ export async function buildApp() {
       const result = await processKarutaTransfer({
         code: body.code,
         guildId: params.guildId,
+        toUserId: body.toUserId,
         toUsername: body.toUsername,
       });
 

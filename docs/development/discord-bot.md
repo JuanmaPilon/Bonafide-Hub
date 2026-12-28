@@ -309,6 +309,20 @@ el bot maneja los clicks con mensajes efímeros y guarda por API interna:
 álbumes y `grab`/`kg` transfieren el dueño. El criterio de rareza es OR:
 `print <= karutaRarePrintMax` **o** `wishlist >= karutaRareWishlistMin`.
 
+**Los trades (`kg`) cambian el dueño sin esperar un `kv`.** Karuta manda un
+embed "Card Transfer" cuando alguien pide transferir una carta y lo **edita**
+cuando la otra persona acepta ("Card transfer has been accepted."); el bot lo
+escucha en `MessageCreate` y en `MessageUpdate`. Se procesan en **cualquier
+canal** del server (el canal vigilado sigue siendo el filtro para `kv`, `ka` y
+los drops: si dos personas tradean en otro canal, la posesión igual se
+actualiza). Del mensaje saca dos cosas: el code (la misma línea resumen del
+`kv`; el separador cambió de `-` a `·` con los años, así que se ancla en las
+estrellas y, si no están, usa el code entre backticks) y quién la recibe (la
+mención después de la flecha `<@from> → <@to>`). Con eso el API le cambia
+`ownerUserId` y `ownerUsername` a la carta. Si una transferencia aceptada no se
+puede leer, el bot lo deja en el log ("Karuta transfer aceptada sin parsear")
+con el texto del mensaje, así se ve el formato si Karuta lo vuelve a cambiar.
+
 Karuta NO muestra la wishlist en `kv`: la aporta Card Companion al dropear. El
 bot la resuelve en cascada y la usa tanto en el `kv` como en el `grab`:
 

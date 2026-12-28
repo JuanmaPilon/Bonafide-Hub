@@ -275,10 +275,13 @@ export async function processKarutaGrab(input: {
 }
 
 // Transferencia aceptada (kg): cambia el dueño de una carta ya registrada.
-// El bot identifica la carta por code y actualiza el dueño.
+// El bot identifica la carta por code y manda quién la recibe (id + nombre).
+// Si el nombre no llegó (el que recibe ya no está en el server), se queda el
+// que había: la posesión cambia igual y la carta no queda "sin dueño".
 export async function processKarutaTransfer(input: {
   code: string;
   guildId: string;
+  toUserId?: string;
   toUsername?: string;
 }): Promise<{ processed: boolean; card: KarutaCard | null }> {
   const card = await prisma.karutaCard.findUnique({
@@ -290,7 +293,12 @@ export async function processKarutaTransfer(input: {
 
   const updated = await prisma.karutaCard.update({
     where: { id: card.id },
-    data: { ownerUsername: input.toUsername, lastSeenAt: new Date() },
+    data: {
+      // El dueño cambió: si el bot no manda el id, el viejo seguro ya no vale.
+      ownerUserId: input.toUserId ?? null,
+      ownerUsername: input.toUsername ?? card.ownerUsername,
+      lastSeenAt: new Date(),
+    },
   });
 
   return { processed: true, card: toKarutaCard(updated) };
