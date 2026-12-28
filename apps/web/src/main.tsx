@@ -16451,7 +16451,7 @@ function App() {
                                         className="karuta-edition-badge"
                                         title={`Edición ${card.edition}`}
                                       >
-                                        E|{card.edition}
+                                        E-{card.edition}
                                       </span>
                                     ) : null}
                                   </div>
