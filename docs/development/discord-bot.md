@@ -381,7 +381,7 @@ texto fijo, así el servidor no lee la misma frase dos veces:
 | --- | --- | --- |
 | Entrada al servidor | `formatWelcomeMessage` | `WELCOME_TEMPLATES` |
 | Salida, kick o ban | `formatLeaveMessage` | `FAREWELL_TEMPLATES` / `KICK_TEMPLATES` / `BAN_TEMPLATES` (según el audit log) |
-| Subida de nivel | anuncio de rank | `LEVEL_UP_TEMPLATES` |
+| Subida de rango | anuncio de rank (nombra el rango, no el nivel) | `LEVEL_UP_TEMPLATES` |
 | Timer creado | `/settimer` (respuesta privada) | `timerReplies` |
 | Recordatorio de timer | scheduler → DM | `TIMER_TEMPLATES` |
 | Sala trancada / destrancada | `/lock` / `/unlock` | `LOCK_CHANNEL_BUTLER_MESSAGES` / `UNLOCK_CHANNEL_BUTLER_MESSAGES` |
@@ -407,9 +407,10 @@ Cuatro reglas para agregar frases:
    remate: cuando alguien se va, el aviso es la información. Kick y ban agregan
    `{moderator}` y `{reason}` en la misma línea.
 4. **Un emoji por categoría, no uno por frase.** 🏡 entrada, 🚪 salida (se fue
-   por su cuenta), 🥾 kick, 🚫 ban. El emoji es la señal de qué pasó: si cambia
-   en cada frase, en el canal todas se leen igual y hay que abrir el mensaje para
-   saber si fue una salida o un baneo. La variedad va en el texto.
+   por su cuenta), 🥾 kick, 🚫 ban, 🪦 la expulsión por XP en 0. El emoji es la
+   señal de qué pasó: si cambia en cada frase, en el canal todas se leen igual y
+   hay que abrir el mensaje para saber si fue una salida o un baneo. La variedad
+   va en el texto.
 
 ## 4. Sistema de XP
 

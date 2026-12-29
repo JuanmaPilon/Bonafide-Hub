@@ -230,7 +230,10 @@ export async function getLeaderboard(
   limit = LEADERBOARD_MAX_ROWS,
 ): Promise<LeaderboardEntry[]> {
   const records = await prisma.xpProfile.findMany({
-    where: { guildId },
+    // Un perfil en 0 no está en el ranking: el que se quedó sin XP por
+    // inactividad (y por eso fue expulsado) seguía figurando al final de la
+    // lista para siempre, con nivel 0 y sin nada que lo justifique.
+    where: { guildId, xp: { gt: 0 } },
     orderBy: [{ xp: "desc" }],
     take: Math.min(LEADERBOARD_MAX_ROWS, Math.max(1, limit)),
   });

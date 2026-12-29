@@ -151,6 +151,11 @@ criterio usa el puesto del mes en la ficha (`GET /guilds/:guildId/members/:userI
 
 ## El ranking del Dashboard
 
+**Un perfil en 0 XP no está en el ranking.** `getLeaderboard` filtra `xp > 0`: quien
+se quedó sin XP por inactividad y fue expulsado por eso conserva su fila en
+`xp_profiles` (con los mensajes y minutos de voz de su historia), pero si no se
+filtraba seguía apareciendo al final de la tabla para siempre, con nivel 0.
+
 **Las filas inactivas del Dashboard se marcan en rojo.** `getLeaderboard` no
 sabe nada de actividad, así que `enrichLeaderboardWithMembers` consulta las
 marcas de los ids de la página (una consulta acotada: traerlas en el leaderboard

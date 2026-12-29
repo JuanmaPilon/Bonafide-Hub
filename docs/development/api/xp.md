@@ -13,7 +13,7 @@ Volver al [índice del API](../api.md).
    roles que tenga una persona **se suman** (x2 + x3 = x5). En el nick, el adorno
    de nivel va primero y los de multiplicador después, en el orden del panel y
    pegados entre sí (`Juan ⭐🔥`).
-3. `GET /guilds/:guildId/xp/leaderboard` (hasta `LEADERBOARD_MAX_ROWS` = 70, lo que muestra el Dashboard)
+3. `GET /guilds/:guildId/xp/leaderboard` (hasta `LEADERBOARD_MAX_ROWS` = 70, lo que muestra el Dashboard; no lista perfiles con 0 XP: el que se quedó sin XP por inactividad —y por eso fue expulsado— seguía figurando al final del ranking para siempre)
 4. `GET /guilds/:guildId/xp/leaderboard/monthly` (top 5 del mes en curso, para Home; devuelve `month` en `YYYY-MM`. Ordena y devuelve la XP del mes **sin los multiplicadores de rol**: el que tiene ×3 no tiene que ganarle el puesto a quien participó más)
 5. `GET /guilds/:guildId/xp/export`
 6. `POST /guilds/:guildId/xp/import`
@@ -122,14 +122,16 @@ salida, con un molde fijo de dos líneas en vez del repertorio de kicks (que
 sortea entre 30 formas):
 
 ```text
-🥾 JoTa (jotaap5235) fue expulsado por @Karpindomo.
-Razón: la XP llegó a 0.
+🪦 JoTa (jotaap5235) fue expulsado por @Karpindomo.
+Razón: inactivo (perdió toda la XP).
 ```
 
 El motivo que se le pasa a `kick()` es justamente el que se lee después, y el log
 de salida reconoce el caso por ese mismo texto (`EXPEL_REASON`), así no depende de
-que el audit log de Discord haya alcanzado a mostrarlo. Mandar los dos mensajes
-—el del barrido y el del kick— dejaba dos por la misma persona. Nunca expulsa al
+que el audit log de Discord haya alcanzado a mostrarlo. El perfil queda en 0 XP y
+el ranking no lista perfiles en 0, así que la persona desaparece del Dashboard.
+Mandar los dos mensajes —el del barrido y el del kick— dejaba dos por la misma
+persona. Nunca expulsa al
 owner, a un bot, a un **booster** (el barrido ya lo saltea; el bot además lo
 chequea por si queda un aviso viejo en la cola) ni a alguien con permisos de staff
 (`Administrator`, `BanMembers`, `KickMembers`, `ManageGuild`, `ManageRoles`):

@@ -194,7 +194,7 @@ type MemberLeaveDetails = {
 // sólo queda la marca para que el log de salida sepa que fue una expulsión: si
 // el audit log de Discord todavía no muestra la entrada, sin esto se leería como
 // "se fue solo". Se descarta sola a los 30 s.
-const EXPEL_REASON = "la XP llegó a 0";
+const EXPEL_REASON = "inactivo (perdió toda la XP)";
 const decayKicks = new Map<string, number>();
 
 function markDecayKick(userId: string): void {
@@ -266,8 +266,9 @@ async function resolveLeaveAccount(member: {
 // En un canal de logs lo que importa es el hecho, y el comentario al final
 // alargaba cada salida. `{name}` es el nombre tal como figuraba; kick y ban
 // suman `{moderator}` y `{reason}`. El id va aparte, como subtexto.
-// El emoji es fijo por categoría (🚪 salida, 🥾 kick, 🚫 ban, 🏡 entrada): en el
-// canal se reconoce el tipo de aviso de un vistazo; lo que varía es el texto.
+// El emoji es fijo por categoría (🚪 salida, 🥾 kick, 🚫 ban, 🏡 entrada, 🪦 la
+// expulsión por XP): en el canal se reconoce el tipo de aviso de un vistazo; lo
+// que varía es el texto.
 const FAREWELL_TEMPLATES = [
   "🚪 **{name} se fue del servidor.**",
   "🚪 **{name} dejó la comunidad.**",
@@ -370,9 +371,11 @@ const BAN_TEMPLATES = [
 ] as const;
 
 // La expulsión por XP en 0. Formato fijo, no el repertorio: el hecho en una línea
-// y el motivo en la suya, que es como se lee de un vistazo en el canal.
+// y el motivo en la suya, que es como se lee de un vistazo en el canal. El motivo
+// es el mismo que va en el audit log (`EXPEL_REASON`), así que el log de salida
+// lo reconoce sin depender de que Discord ya haya publicado la entrada.
 const DECAY_KICK_TEMPLATE =
-  "🥾 **{name} fue expulsado por {moderator}.**\nRazón: la XP llegó a 0.";
+  "🪦 **{name} fue expulsado por {moderator}.**\nRazón: {reason}.";
 
 function formatLeaveMessage(
   memberName: string,
@@ -761,58 +764,54 @@ function buildWelcomeMessage(memberId: string): string {
 }
 
 const LEVEL_UP_TEMPLATES = [
-  "🫖 **¡Felicitaciones, Senior!**\n<@{memberId}> alcanzó el nivel {level}.\nKarpindomo queda impresionado.",
-  "🎩 **Karpindomo saluda el ascenso.**\n<@{memberId}> subió al nivel {level}.\nQue siga creciendo la leyenda.",
-  "⭐ **Nivel subido, {level}!**\n<@{memberId}> sigue escalando.\nKarpindomo aprueba semejante dedicación.",
-  "🍵 **Brindis de Karpindomo.**\nPor <@{memberId}>, que llega al nivel {level}.\nSalud y más XP.",
-  "🛎️ **Atencion:** <@{memberId}> alcanzó el nivel {level}.\nEl mayordomo capincho lo celebra.",
-  "📈 **Progreso registrado.**\n<@{memberId}> ahora es nivel {level}.\nSiga así, que el techo es alto.",
-  "🪧 **Anuncio de Karpindomo.**\n<@{memberId}> acaba de llegar al nivel {level}.\nEl servidor tiene nuevo talento.",
-  "🥂 **Por los logros.**\n<@{memberId}> alcanzó el nivel {level}.\nKarpindomo levanta la copa de te.",
-  "🎖️ **Honor a quien honor merece.**\n<@{memberId}> se ganó el nivel {level}.\nEl mayordomo capincho lo aplaude.",
-  "✨ **Brillo en el horizonte.**\n<@{memberId}> llega al nivel {level}.\nKarpindomo sonríe con aprobación.",
-  "📜 **Acta de Karpindomo.**\nQueda registrado que <@{memberId}> subió al nivel {level}.\nEs un placer servirle.",
-  "🫖 **La casa se enorgullece.**\n<@{memberId}> alcanzó el nivel {level}.\nQue siga el camino del carpincho.",
-  "🗝️ **Escalando posiciones.**\n<@{memberId}> desbloqueó el nivel {level}.\nKarpindomo custodia sus llaves de la sala VIP.",
-  "🌱 **Crecer es el objetivo.**\n<@{memberId}> alcanzó el nivel {level}.\nKarpindomo nota el esfuerzo, Senior.",
-  "🎩 **Otra vez impresionante.**\n<@{memberId}> sube al nivel {level}.\nEl mayordomo ajusta su moño de orgullo.",
-  "🏆 **Trofeo al progreso.**\n<@{memberId}> ganó el nivel {level}.\nKarpindomo lo coloca en el estante de honor.",
-  "☕ **Pausa para celebrar.**\n<@{memberId}> llegó al nivel {level}.\nEl te de Karpindomo espera por el festejo.",
-  "🪙 **Moneda de Karpindomo:**\n<@{memberId}> alcanzó el nivel {level}.\nSiga acumulando, Senior.",
-  "🛡️ **Guardianes del rango.**\n<@{memberId}> superó el nivel {level}.\nKarpindomo le da la bienvenida al club.",
+  "🫖 **¡Felicitaciones, Senior!**\n<@{memberId}> alcanzó el rango **{rank}**.\nKarpindomo queda impresionado.",
+  "🎩 **Karpindomo saluda el ascenso.**\n<@{memberId}> subió al rango **{rank}**.\nQue siga creciendo la leyenda.",
+  "⭐ **Rango subido: {rank}**\n<@{memberId}> sigue escalando.\nKarpindomo aprueba semejante dedicación.",
+  "🍵 **Brindis de Karpindomo.**\nPor <@{memberId}>, que llega al rango **{rank}**.\nSalud y más XP.",
+  "🛎️ **Atencion:** <@{memberId}> alcanzó el rango **{rank}**.\nEl mayordomo capincho lo celebra.",
+  "📈 **Progreso registrado.**\n<@{memberId}> ahora tiene el rango **{rank}**.\nSiga así, que el techo es alto.",
+  "🪧 **Anuncio de Karpindomo.**\n<@{memberId}> acaba de llegar al rango **{rank}**.\nEl servidor tiene nuevo talento.",
+  "🥂 **Por los logros.**\n<@{memberId}> alcanzó el rango **{rank}**.\nKarpindomo levanta la copa de te.",
+  "🎖️ **Honor a quien honor merece.**\n<@{memberId}> se ganó el rango **{rank}**.\nEl mayordomo capincho lo aplaude.",
+  "✨ **Brillo en el horizonte.**\n<@{memberId}> llega al rango **{rank}**.\nKarpindomo sonríe con aprobación.",
+  "📜 **Acta de Karpindomo.**\nQueda registrado que <@{memberId}> subió al rango **{rank}**.\nEs un placer servirle.",
+  "🫖 **La casa se enorgullece.**\n<@{memberId}> alcanzó el rango **{rank}**.\nQue siga el camino del carpincho.",
+  "🗝️ **Escalando posiciones.**\n<@{memberId}> desbloqueó el rango **{rank}**.\nKarpindomo custodia sus llaves de la sala VIP.",
+  "🌱 **Crecer es el objetivo.**\n<@{memberId}> alcanzó el rango **{rank}**.\nKarpindomo nota el esfuerzo, Senior.",
+  "🎩 **Otra vez impresionante.**\n<@{memberId}> sube al rango **{rank}**.\nEl mayordomo ajusta su moño de orgullo.",
+  "🏆 **Trofeo al progreso.**\n<@{memberId}> ganó el rango **{rank}**.\nKarpindomo lo coloca en el estante de honor.",
+  "☕ **Pausa para celebrar.**\n<@{memberId}> llegó al rango **{rank}**.\nEl te de Karpindomo espera por el festejo.",
+  "🪙 **Moneda de Karpindomo:**\n<@{memberId}> alcanzó el rango **{rank}**.\nSiga acumulando, Senior.",
+  "🛡️ **Guardianes del rango.**\n<@{memberId}> alcanzó el rango **{rank}**.\nKarpindomo le da la bienvenida al club.",
   "🎖️ **Ascenso de rango.**\n<@{memberId}> llegó al rango **{rank}**.\nKarpindomo lo saluda con honor.",
   "🏅 **Nuevo rango desbloqueado.**\n<@{memberId}> alcanzó el rango **{rank}**.\nEl mayordomo capincho aplaude.",
   "📯 **Toque de corneta.**\n<@{memberId}> asciende al rango **{rank}**.\nKarpindomo rinde tributo.",
   "🦆 **El carpincho aprueba.**\n<@{memberId}> subió de rango: **{rank}**.\nSiga elevando el estándar.",
   "🔔 **Campanadas de Karpindomo.**\n<@{memberId}> alcanzó el rango **{rank}**.\nSe lo festeja como corresponde.",
   "🫖 **Asiento reservado.**\n<@{memberId}> ganó el rango **{rank}**.\nKarpindomo ya le guardó lugar en la mesa.",
-  "🧉 **Ronda nueva en la mesa.**\n<@{memberId}> llegó al nivel {level}.\nKarpindomo ceba primero para el ascendido.",
-  "📦 **Llegó el reconocimiento.**\n<@{memberId}> desbloqueó el nivel {level}.\nKarpindomo firma la entrega y pide propina.",
-  "🧹 **Karpindomo barrió el camino.**\n<@{memberId}> avanzó al nivel {level}.\nEl piso queda limpio para el próximo salto.",
-  "🕯️ **Se encendió otra vela.**\n<@{memberId}> alcanzó el nivel {level}.\nEl salón brilla un poco más.",
-  "🎻 **La orquesta cambia de tono.**\n<@{memberId}> subió al nivel {level}.\nKarpindomo dirige con la cuchara.",
-  "🧐 **Verificado dos veces.**\n<@{memberId}> es nivel {level} desde ahora.\nNo hay error en el registro.",
-  "🪄 **Hechizo de progreso.**\n<@{memberId}> pasó al nivel {level}.\nKarpindomo no explica cómo funciona el truco.",
-  "🚪 **Se abrió otra puerta.**\n<@{memberId}> llegó al nivel {level}.\nKarpindomo ya tenía la llave preparada.",
-  "🛎️ **Timbre del ascenso.**\n<@{memberId}> alcanzó el nivel {level}.\nKarpindomo atiende antes del segundo timbre.",
-  "🐹 **El karpincho de la suerte apareció.**\n<@{memberId}> subió al nivel {level}.\nKarpindomo no sabe de dónde salió, pero aplaude.",
-  "📯 **Corneta desafinada, pero corneta al fin.**\n<@{memberId}> llegó al nivel {level}.\nKarpindomo insiste en que fue un do sostenido.",
-  "🎩 **Karpindomo felicita.**\n<@{memberId}> alcanzó el nivel {level}.\nEl mayordomo no se pierde una subida.",
-  "📜 **Acta de ascenso.**\n<@{memberId}> queda en el nivel {level}.\nFirmado por Karpindomo, con letra ilegible.",
-  "🫖 **Se sirve la taza del ascenso.**\n<@{memberId}> llegó al nivel {level}.\nEl mayordomo no escatima en azúcar.",
-  "🧐 **Karpindomo verificó dos veces.**\n<@{memberId}> es nivel {level}.\nCoincide con el registro y con su memoria, que es más dudosa.",
-  "🪑 **Lugar en la cabecera.**\n<@{memberId}> sube al nivel {level}.\nKarpindomo corre la silla y disimula el esfuerzo.",
-  "🔔 **Campanada del mayordomo.**\n<@{memberId}> alcanzó el nivel {level}.\nEl mayordomo toca la campana y después pregunta por qué.",
-  "🧉 **Ronda del ascendido.**\n<@{memberId}> llegó al nivel {level}.\nKarpindomo ceba y no acepta devoluciones.",
+  "🧉 **Ronda nueva en la mesa.**\n<@{memberId}> llegó al rango **{rank}**.\nKarpindomo ceba primero para el ascendido.",
+  "📦 **Llegó el reconocimiento.**\n<@{memberId}> desbloqueó el rango **{rank}**.\nKarpindomo firma la entrega y pide propina.",
+  "🧹 **Karpindomo barrió el camino.**\n<@{memberId}> avanzó al rango **{rank}**.\nEl piso queda limpio para el próximo salto.",
+  "🕯️ **Se encendió otra vela.**\n<@{memberId}> alcanzó el rango **{rank}**.\nEl salón brilla un poco más.",
+  "🎻 **La orquesta cambia de tono.**\n<@{memberId}> subió al rango **{rank}**.\nKarpindomo dirige con la cuchara.",
+  "🧐 **Verificado dos veces.**\n<@{memberId}> tiene el rango **{rank}** desde ahora.\nNo hay error en el registro.",
+  "🪄 **Hechizo de progreso.**\n<@{memberId}> pasó al rango **{rank}**.\nKarpindomo no explica cómo funciona el truco.",
+  "🚪 **Se abrió otra puerta.**\n<@{memberId}> llegó al rango **{rank}**.\nKarpindomo ya tenía la llave preparada.",
+  "🛎️ **Timbre del ascenso.**\n<@{memberId}> alcanzó el rango **{rank}**.\nKarpindomo atiende antes del segundo timbre.",
+  "🐹 **El karpincho de la suerte apareció.**\n<@{memberId}> subió al rango **{rank}**.\nKarpindomo no sabe de dónde salió, pero aplaude.",
+  "📯 **Corneta desafinada, pero corneta al fin.**\n<@{memberId}> llegó al rango **{rank}**.\nKarpindomo insiste en que fue un do sostenido.",
+  "🎩 **Karpindomo felicita.**\n<@{memberId}> alcanzó el rango **{rank}**.\nEl mayordomo no se pierde una subida.",
+  "📜 **Acta de ascenso.**\n<@{memberId}> queda en el rango **{rank}**.\nFirmado por Karpindomo, con letra ilegible.",
+  "🫖 **Se sirve la taza del ascenso.**\n<@{memberId}> llegó al rango **{rank}**.\nEl mayordomo no escatima en azúcar.",
+  "🧐 **Karpindomo verificó dos veces.**\n<@{memberId}> tiene el rango **{rank}**.\nCoincide con el registro y con su memoria, que es más dudosa.",
+  "🪑 **Lugar en la cabecera.**\n<@{memberId}> sube al rango **{rank}**.\nKarpindomo corre la silla y disimula el esfuerzo.",
+  "🔔 **Campanada del mayordomo.**\n<@{memberId}> alcanzó el rango **{rank}**.\nEl mayordomo toca la campana y después pregunta por qué.",
+  "🧉 **Ronda del ascendido.**\n<@{memberId}> llegó al rango **{rank}**.\nKarpindomo ceba y no acepta devoluciones.",
 ] as const;
 
 let lastLevelUpTemplateIndex: number | undefined;
 
-function buildLevelUpMessage(
-  memberId: string,
-  level: number,
-  rankName: string,
-): string {
+function buildLevelUpMessage(memberId: string, rankName: string): string {
   const next = pickRandomTemplateAvoidingLast(
     LEVEL_UP_TEMPLATES,
     lastLevelUpTemplateIndex,
@@ -820,7 +819,6 @@ function buildLevelUpMessage(
   lastLevelUpTemplateIndex = next.index;
   return next.template
     .replace("{memberId}", memberId)
-    .replace("{level}", String(level))
     .replace("{rank}", rankName);
 }
 
@@ -939,7 +937,7 @@ async function announceLevelUp(input: {
     const channelId = guildConfig.memberLogChannelId;
     if (!channelId) {
       console.log(
-        `[discord-bot] <@${input.userId}> subió al rango ${crossedRank.level} (sin canal de Karpindomo configurado).`,
+        `[discord-bot] <@${input.userId}> subió al hito de nivel ${crossedRank.level} (sin canal de Karpindomo configurado).`,
       );
       return;
     }
@@ -949,15 +947,14 @@ async function announceLevelUp(input: {
       return;
     }
 
-    // El nombre del rol del hito, no su nivel: "llegó al rango Uncommon" se lee
-    // solo, "llegó al rango 30" no dice nada.
+    // El aviso nombra el RANGO, no el nivel: el anuncio sale sólo al cruzar un
+    // hito con rol, así que "Rango subido: Uncommon" es el dato real; "Nivel
+    // subido, 90" obligaba a traducir el número de memoria.
     const roles = await guild.roles.fetch().catch(() => null);
     const rankName =
       roles?.get(crossedRank.roleId)?.name ?? `nivel ${crossedRank.level}`;
 
-    await channel.send(
-      buildLevelUpMessage(input.userId, crossedRank.level, rankName),
-    );
+    await channel.send(buildLevelUpMessage(input.userId, rankName));
   } catch (error: unknown) {
     console.warn(
       `[discord-bot] Failed to announce level up: ${getErrorMessage(error)}`,
@@ -1684,8 +1681,8 @@ async function processDecayNotices(): Promise<void> {
             //
             // Y el mensaje del canal NO lo manda este barrido: lo arma el log de
             // salida, que reconoce el kick y usa el molde fijo de la expulsión
-            // ("🥾 X fue expulsado por Karpindomo." / "Razón: la XP llegó a 0.").
-            // Mandar los dos dejaba dos mensajes por la misma persona.
+            // ("🪦 X fue expulsado por Karpindomo." / "Razón: inactivo (perdió
+            // toda la XP)."). Mandar los dos dejaba dos mensajes iguales.
             //
             // La marca se pone ANTES del kick: el evento de salida puede llegar
             // antes de que Discord confirme la expulsión, y el handler necesita
