@@ -7517,10 +7517,12 @@ function writeGamesCache(
 }
 
 // Guía de comandos de Karuta con el prefijo del server ("k" + comando). El
-// comando corto es el que se usa en el canal; el nombre largo, que Karuta
-// acepta igual, va como alias en la descripción para que el buscador lo
-// encuentre. Sale del listado oficial de Karuta más los comandos de evento que
-// se usan en el canal (kgifts, kevent).
+// comando se muestra con su sintaxis y el nombre largo va como alias en la
+// descripción, para que el buscador lo encuentre. Las variantes que cambian el
+// alcance (quemar una carta, un tag, en masa) van como filas propias: en una
+// sola fila con "<filtros>" no se entiende qué escribir. Sale del listado
+// oficial de Karuta más lo que se usa en el canal (kb t:tag, kmb t:tag,
+// kgifts, kevent).
 const KARUTA_COMMAND_GROUPS: Array<{
   title: string;
   commands: Array<{ command: string; description: string }>;
@@ -7528,21 +7530,29 @@ const KARUTA_COMMAND_GROUPS: Array<{
   {
     title: "Diario y cooldowns",
     commands: [
-      { command: "kd", description: "Larga 3 cartas en el canal (alias kdrop)" },
-      { command: "kdaily", description: "Recompensa diaria, cada 23.5 horas" },
+      {
+        command: "kd",
+        description:
+          "Larga 3 cartas en el canal para que las agarre quien reaccione (alias kdrop)",
+      },
+      {
+        command: "kdaily",
+        description: "Recompensa diaria en gold, una vez cada 23.5 horas",
+      },
       {
         command: "kvote",
         description:
-          "Link para votar: 1 ticket cada 12 h, 2 de viernes a domingo",
+          "Link para votar por Karuta: 1 ticket por voto, dos votos al día separados por 12 h",
       },
       {
         command: "kcd [user]",
-        description: "Cooldowns de grab y drop (alias ktimers)",
+        description:
+          "Cuándo se puede volver a agarrar (grab) y a largar (drop), tuyo o de otro usuario (alias ktimers)",
       },
       {
         command: "krm [acción]",
         description:
-          "Activar o apagar los avisos por MD: daily, vote, drop, grab, work, visit (alias kreminders)",
+          "Prende o apaga los recordatorios por MD de una acción: daily, vote, drop, grab, work, visit. Sin acción muestra cuáles tenés (alias kreminders)",
       },
     ],
   },
@@ -7551,60 +7561,92 @@ const KARUTA_COMMAND_GROUPS: Array<{
     commands: [
       {
         command: "kc [user] [filtros]",
-        description: "Ver una colección (alias kcollection)",
+        description:
+          "Ver una colección: la tuya o la de otro usuario. Con filtro muestra sólo esas cartas: kc t:venta (alias kcollection)",
       },
       {
         command: "kv [código]",
         description:
-          "Ver la carta: dueño, estrellas, print, edición y serie (alias kview)",
+          "Ver una carta por su código: dueño, estrellas, print, edición y serie (alias kview)",
       },
       {
         command: "kci [código]",
         description:
-          "Detalle de la carta: quién la dropeó y la agarró, cuándo y en qué estado (alias kcardinfo)",
+          "Ficha completa de una carta: quién la dropeó y quién la agarró, cuándo, en qué server y en qué estado (alias kcardinfo)",
       },
       {
         command: "klu [personaje]",
         description:
-          "Buscar un personaje: wishlists, circulación y claim rate (alias klookup)",
+          "Buscar un personaje: serie, cuántas wishlists lo tienen, cuántas cartas circulan y su claim rate (alias klookup)",
       },
       {
         command: "ktl [user]",
-        description: "Ver los tags de un usuario (alias ktags)",
+        description: "Los tags que tiene un usuario (alias ktags)",
       },
       {
         command: "kinv [user]",
-        description: "Ver el inventario (alias kitems, kinventory)",
+        description: "Inventario de ítems de un usuario (alias kitems, kinventory)",
       },
-      { command: "kbi [user]", description: "Ver los bits (alias kbits)" },
-      { command: "kdyes [user]", description: "Ver los tintes (alias kdc)" },
+      {
+        command: "kbi [user]",
+        description: "Bits del usuario (alias kbits)",
+      },
+      {
+        command: "kdyes [user]",
+        description: "Tintes que tiene un usuario (alias kdc)",
+      },
       {
         command: "ksheet [user]",
         description:
-          "Exportar la colección a una planilla .xlsx (alias kspreadsheet)",
+          "Exporta la colección a una planilla .xlsx (alias kspreadsheet)",
       },
     ],
   },
   {
     title: "Wishlist",
     commands: [
-      { command: "kwl [user]", description: "Ver la wishlist (alias kwishlist)" },
       {
-        command: "kwa [personaje]",
-        description: "Agregar un personaje a tu wishlist (alias kwishadd)",
+        command: "kwl [user]",
+        description: "Ver la wishlist: la tuya o la de otro usuario (alias kwishlist)",
       },
       {
-        command: "kwr [personaje]",
-        description: "Sacar un personaje de tu wishlist (alias kwishremove)",
+        command: "kwa <personaje>",
+        description:
+          "Agrega el personaje a tu wishlist: te mencionan cuando sale en una carta (alias kwishadd)",
+      },
+      {
+        command: "kwr <personaje>",
+        description: "Saca un personaje de tu wishlist (alias kwishremove)",
       },
       {
         command: "kww",
         description:
-          "Avisar en el canal cuando salga algo de tu wishlist (alias kwishwatch)",
+          "Pone este canal a avisar cuando sale algo de tu wishlist (alias kwishwatch)",
       },
       {
         command: "kwu",
-        description: "Comprar un slot más de wishlist (alias kwishupgrade)",
+        description:
+          "Comprar un slot más de wishlist, hasta 40 extra; cada uno sale más caro (alias kwishupgrade)",
+      },
+    ],
+  },
+  {
+    title: "Quemar cartas",
+    commands: [
+      {
+        command: "kb <código>",
+        description:
+          "Quema UNA carta por su código y te da gold y dust según sus estrellas (alias kburn)",
+      },
+      {
+        command: "kb t:<tag>",
+        description:
+          "Quema todas las cartas que tengan ese tag, de una: kb t:venta",
+      },
+      {
+        command: "kmb t:<tag>",
+        description:
+          "Quema en masa las cartas de un tag: kmb t:venta (alias kmultiburn)",
       },
     ],
   },
@@ -7613,32 +7655,28 @@ const KARUTA_COMMAND_GROUPS: Array<{
     commands: [
       {
         command: "kg <user> <código>",
-        description: "Regalar una carta (alias kgive)",
+        description:
+          "Regalarle una carta a otro usuario: usuario + código de la carta (alias kgive)",
       },
       {
-        command: "ktrade",
-        description: "Tradear una carta por otra: usuario, tu carta y la suya",
+        command: "ktrade <user> <tu carta> <su carta>",
+        description:
+          "Tradear una carta por otra: usuario, tu código y el que querés; una carta por vez",
       },
       {
         command: "kmt <user>",
-        description: "Tradear varias cartas, ítems o tintes (alias kmultitrade)",
-      },
-      {
-        command: "kb <código>",
         description:
-          "Quemar una carta y quedarte con el gold y el dust (alias kburn)",
-      },
-      {
-        command: "kmb <filtros>",
-        description: "Quemar varias cartas a la vez (alias kmultiburn)",
+          "Abre una trade múltiple con ese usuario: cartas, ítems o tintes (alias kmultitrade)",
       },
       {
         command: "ku <código>",
-        description: "Usar un ítem del inventario (alias kuse)",
+        description:
+          "Usar un ítem de tu inventario: pasás el código del ítem (alias kuse)",
       },
       {
         command: "kdye <carta> <tinte>",
-        description: "Aplicar un tinte a una carta en estado mint",
+        description:
+          "Aplicar un tinte a una carta en estado mint: código de la carta + código del tinte",
       },
       {
         command: "kdr <tinte> [cantidad]",
@@ -7652,45 +7690,58 @@ const KARUTA_COMMAND_GROUPS: Array<{
       {
         command: "kt <tag> [código]",
         description:
-          "Taguear la carta que acabás de agarrar, o las que pases por código (alias ktag)",
+          "Taguea la última carta que agarraste; si pasás códigos, taguea esas (alias ktag)",
       },
       {
         command: "kut [código]",
-        description: "Sacar el tag de una carta (alias kuntag)",
+        description: "Le saca el tag a una carta (alias kuntag)",
       },
       {
         command: "kta <nombre> <emoji>",
-        description: "Crear un tag (alias ktagcreate)",
+        description:
+          "Crea un tag con su emoji; el emoji no puede ser uno del server (alias ktagcreate)",
       },
       {
         command: "ktd <nombre>",
-        description: "Borrar un tag y sacarlo de tus cartas (alias ktagdelete)",
+        description:
+          "Borra un tag y se lo saca a todas tus cartas (alias ktagdelete)",
       },
       {
-        command: "t:tag",
-        description: "Filtro para colección y quema: kc t:tag, kb t:tag, kmb t:tag",
+        command: "t:<tag>",
+        description:
+          "Filtro por tag para ver o quemar: kc t:venta (ver), kb t:venta (quemar), kmb t:venta (en masa)",
       },
     ],
   },
   {
     title: "Tiendas y economía",
     commands: [
-      { command: "kshop", description: "Tienda de ítems (alias kitemshop)" },
+      {
+        command: "kshop",
+        description: "Tienda de ítems estándar (alias kitemshop)",
+      },
       { command: "kgs", description: "Tienda de gemas (alias kgemshop)" },
-      { command: "kts", description: "Tienda de tickets (alias kticketshop)" },
-      { command: "kfs", description: "Tienda de marcos (alias kframeshop)" },
+      {
+        command: "kts",
+        description: "Tienda de tickets, que se pagan con los de votar (alias kticketshop)",
+      },
+      {
+        command: "kfs",
+        description: "Tienda de marcos para las cartas (alias kframeshop)",
+      },
       {
         command: "kbuy <código>",
-        description: "Comprar un ítem de una tienda (alias kpurchase)",
+        description: "Comprar un ítem de una tienda: pasás su código (alias kpurchase)",
       },
       {
         command: "kbm",
-        description: "Ver lo que hay en el mercado negro (alias kblackmarket)",
+        description: "Ver lo que hay en el Mercado Negro (alias kblackmarket)",
       },
-      { command: "kbid", description: "Ofertar por un ítem del mercado negro" },
+      { command: "kbid", description: "Ofertar por un ítem del Mercado Negro" },
       {
         command: "kchest",
-        description: "Ver el cofre del servidor (alias kchestview)",
+        description:
+          "Cofre del servidor: cuál es la meta y cuánto falta (alias kchestview)",
       },
       { command: "kchestgive", description: "Aportar gemas al cofre del servidor" },
       { command: "kgems", description: "Comprar gemas en la web de Karuta" },
@@ -7705,55 +7756,54 @@ const KARUTA_COMMAND_GROUPS: Array<{
       },
       {
         command: "kjw <slot> [código]",
-        description: "Asignar una carta a un slot de trabajo (alias kjobworker)",
+        description:
+          "Pone una carta en un slot de trabajo; sin código lo vacía (alias kjobworker)",
       },
       {
         command: "kjn <slot> <nodo>",
-        description: "Asignar un slot a un nodo (alias kjobnode)",
+        description: "Manda un slot del tablero a un nodo (alias kjobnode)",
       },
       { command: "kn", description: "Ver todos los nodos (alias knodes)" },
-      { command: "kw", description: "Poner a trabajar el tablero (alias kwork)" },
+      {
+        command: "kw",
+        description: "Poner a trabajar los workers del tablero (alias kwork)",
+      },
       {
         command: "kwi [código]",
-        description:
-          "Ver las estadísticas de worker de una carta (alias kworkerinfo)",
+        description: "Estadísticas de worker de una carta (alias kworkerinfo)",
       },
-      {
-        command: "kni <nodo>",
-        description: "Ver el detalle de un nodo (alias knodeinfo)",
-      },
+      { command: "kni <nodo>", description: "Detalle de un nodo (alias knodeinfo)" },
     ],
   },
   {
     title: "Clanes",
     commands: [
-      { command: "kcv [user]", description: "Ver el clan (alias kclanview)" },
+      { command: "kcv [user]", description: "Ver el clan de un usuario (alias kclanview)" },
       {
         command: "kcs <user>",
-        description: "Jurarte seguidor de alguien (alias kclanswear)",
+        description: "Jurarte seguidor de alguien y entrar a su clan (alias kclanswear)",
       },
       {
         command: "kcb [user]",
         description:
-          "Romper la lealtad con tu maestro o con un seguidor (alias kclanbreak)",
+          "Romper la lealtad con tu maestro, o con un seguidor tuyo (alias kclanbreak)",
       },
       {
         command: "kna <nodo> <poder>",
-        description: "Atacar un nodo con el poder del clan (alias knodeattack)",
+        description: "Atacar un nodo con el poder de tus seguidores (alias knodeattack)",
       },
       {
         command: "knd <nodo> <poder>",
-        description: "Defender un nodo (alias knodedefend)",
+        description: "Defender un nodo con el poder de tus seguidores (alias knodedefend)",
       },
       {
         command: "knt <nodo> <tasa>",
         description:
-          "Fijar el impuesto de un nodo que controla tu clan (alias knodetax)",
+          "Fijar el impuesto del nodo que controla tu clan, entre 0% y 100% (alias knodetax)",
       },
       {
         command: "kct",
-        description:
-          "Cobrar el impuesto de bits que te deben los nodos (alias kclaimtax)",
+        description: "Cobrar el impuesto de bits que te deben los nodos (alias kclaimtax)",
       },
     ],
   },
@@ -7773,7 +7823,11 @@ const KARUTA_COMMAND_GROUPS: Array<{
           "Perfil de Karuta: estadísticas y efectos activos (alias kuserinfo)",
       },
       { command: "ksi [server]", description: "Datos del servidor (alias kserverinfo)" },
-      { command: "khelp [comando]", description: "Lista completa de comandos de Karuta" },
+      {
+        command: "khelp [comando]",
+        description:
+          "La lista de comandos de Karuta; con un comando, su detalle (ej. khelp kd)",
+      },
       { command: "kinvite", description: "Link para invitar a Karuta a otro server" },
       {
         command: "ksupport",
@@ -7784,12 +7838,23 @@ const KARUTA_COMMAND_GROUPS: Array<{
   {
     title: "Configuración del servidor",
     commands: [
-      { command: "kset", description: "Fijar este canal como el de drops (sólo staff)" },
-      { command: "kprefix", description: "Cambiar el prefijo de los comandos (sólo staff)" },
-      { command: "kchestset", description: "Fijar el ítem meta del cofre (sólo staff)" },
+      {
+        command: "kset",
+        description: "Fijar el canal actual como el de drops (sólo staff)",
+      },
+      {
+        command: "kprefix",
+        description:
+          "Cambiar el prefijo de Karuta; sin nada vuelve a k! (sólo staff)",
+      },
+      {
+        command: "kchestset",
+        description: "Fijar el ítem meta del cofre del servidor (sólo staff)",
+      },
       {
         command: "kantisnipe [segundos]",
-        description: "Gracia antes de validar el grab, de 0 a 10 s (sólo staff)",
+        description:
+          "Gracia de 0 a 10 segundos antes de validar los grabs; 0 la apaga (sólo staff)",
       },
     ],
   },
