@@ -526,12 +526,6 @@ a:hover {
   opacity: 0.8;
 }
 
-.nav-submenu-empty {
-  padding: 8px 12px;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
 .admin-nav-tier {
   border: 1px solid currentColor;
   border-radius: 999px;

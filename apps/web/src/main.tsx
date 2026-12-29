@@ -13938,9 +13938,13 @@ function App() {
     const isEvents = tab === "eventos";
     const sections = TAB_SECTIONS[tab];
     const visibleSections = sections;
-    // Eventos arma su propio menú (dinámico, con los eventos): es la
-    // forma de saltar de un evento a otro sin pasar por la lista.
-    const hasMenu = Boolean(visibleSections) || isEvents;
+    // Eventos arma su propio menú (dinámico, con los eventos): es la forma de
+    // saltar de un evento a otro sin pasar por la lista. Sin eventos abiertos no
+    // hay menú ni caret: el hover quedaba en un recuadro vacío mientras cargaba
+    // o con "No hay eventos próximos.".
+    const hasMenu = isEvents
+      ? navEventMenu.length > 0
+      : Boolean(visibleSections);
     // En el panel mobile el módulo con subsecciones se despliega en el lugar:
     // `navExpanded` manda sobre el hover, que en táctil no existe.
     const expanded = navExpanded === tab;
@@ -13980,31 +13984,22 @@ function App() {
             className={`nav-submenu${isEvents ? " nav-submenu-events" : ""}`}
           >
             {isEvents ? (
-              <>
-                {navEventMenu.map((entry) => (
-                  <button
-                    className={`nav-sublink nav-sublink-event${activeTab === "eventos" && eventKey === entry.id ? " active" : ""}`}
-                    key={entry.id}
-                    onClick={() => {
-                      openEvent(entry);
-                      setNavOpen(false);
-                    }}
-                    type="button"
-                  >
-                    <span className="nav-sublink-label">
-                      {entry.title}
-                    </span>
-                    <span className="nav-sublink-meta">
-                      {formatDayMonthShort(entry.startsAt)}
-                    </span>
-                  </button>
-                ))}
-                {navEventMenu.length === 0 && !eventsLoading ? (
-                  <span className="nav-submenu-empty">
-                    No hay eventos próximos.
+              navEventMenu.map((entry) => (
+                <button
+                  className={`nav-sublink nav-sublink-event${activeTab === "eventos" && eventKey === entry.id ? " active" : ""}`}
+                  key={entry.id}
+                  onClick={() => {
+                    openEvent(entry);
+                    setNavOpen(false);
+                  }}
+                  type="button"
+                >
+                  <span className="nav-sublink-label">{entry.title}</span>
+                  <span className="nav-sublink-meta">
+                    {formatDayMonthShort(entry.startsAt)}
                   </span>
-                ) : null}
-              </>
+                </button>
+              ))
             ) : (
               visibleSections?.map((section) => (
                 <button
