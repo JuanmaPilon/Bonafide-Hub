@@ -13269,14 +13269,21 @@ function App() {
 
   // La navegación = Inicio (siempre) + módulos activos. Admin ya no es una tab
   // del nav: vive en el desplegable del perfil.
-  const visibleTabs: HubTab[] = [
-    "home",
-    ...(configLoaded
-      ? HUB_MODULES.filter((mod) => isModuleEnabled(config, mod.key)).map(
+  //
+  // La barra se dibuja entera o no se dibuja. Antes el menú armaba "Home" en el
+  // primer render y el resto de los módulos entraba cuando llegaba la config:
+  // al recargar se veía la barra completarse sola. Se espera también a los
+  // permisos de admin, que son las secciones que el panel angosto cuelga del
+  // nav (.nav-admin-mobile).
+  const navReady = configLoaded && adminAccess !== null;
+  const visibleTabs: HubTab[] = navReady
+    ? [
+        "home",
+        ...HUB_MODULES.filter((mod) => isModuleEnabled(config, mod.key)).map(
           (mod) => mod.key,
-        )
-      : []),
-  ];
+        ),
+      ]
+    : [];
 
   useEffect(() => {
     // Mientras los permisos de admin están en camino no se decide nada: antes
@@ -14086,7 +14093,7 @@ function App() {
             {/* Admin en el panel angosto: el desplegable del perfil se abre con
                 hover y en táctil no existe, así que las secciones se ofrecen acá.
                 En pantalla ancha no se muestra (ver .nav-admin-mobile). */}
-            {adminSections.length > 0 ? (
+            {navReady && adminSections.length > 0 ? (
               <div className="nav-admin-mobile">
                 <span className="nav-submenu-label">Admin</span>
                 {renderAdminSections(() => setNavOpen(false))}
