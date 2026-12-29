@@ -437,6 +437,10 @@ Web (tab Karuta) -> Raras, Colecciones y la guía de comandos
    Discord expiran y el arte se perdía.
 2. Los umbrales de rareza (print / wishlist) se configuran en el Admin y deciden
    qué entra en la lista de raras.
+3. La **guía de comandos** es una lista estática en `apps/web/src/main.tsx`
+   (`KARUTA_COMMAND_GROUPS`) con el prefijo `k` de este server: el comando corto
+   que se usa en el canal y el nombre largo como alias, con el listado oficial de
+   Karuta más los comandos de evento del canal (`kgifts`, `kevent`).
 
 ## 20. Flujo de Home y del perfil
 

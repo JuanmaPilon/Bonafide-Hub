@@ -10837,9 +10837,10 @@ select.list-order {
   border-bottom: 1px solid rgba(134, 158, 214, 0.12);
 }
 
+/* Ancho fijo para la columna del comando: con `auto` cada fila medía lo que
+   mide su comando y las descripciones quedaban en escalera. */
 .karuta-command-row code {
-  flex: 0 0 auto;
-  min-width: 160px;
+  flex: 0 0 190px;
   color: #ffb454;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.86rem;
@@ -10856,8 +10857,9 @@ select.list-order {
     gap: 2px;
   }
 
+  /* En columna el `flex-basis` de la fila de arriba sería ALTURA. */
   .karuta-command-row code {
-    min-width: 0;
+    flex: 0 0 auto;
   }
 }
 
